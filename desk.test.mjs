@@ -183,3 +183,51 @@ assert.equal(calls.length, 6)
 console.log(
   'Validated negotiation, verification, contracts, isolation, watch expiry, consent and mock provider requests.',
 )
+
+// OpenDev does not expose keys, silently switch providers, or send personal details.
+const opendev = { OPENDEV_API_KEY: 'mock-open-dev-key', DEEPSEEK_API_KEY: 'different-key' }
+let count = 0
+const mockOpenDev = async (url, options) => {
+  count++
+  assert.equal(url, 'https://api.openai-next.com/v1/chat/completions')
+  assert.equal(options.headers.Authorization, 'Bearer mock-open-dev-key')
+  assert.equal(options.redirect, 'error')
+  const req = JSON.parse(options.body)
+  assert.equal(req.model, 'deepseek-v4.1-flash')
+  assert.equal(req.messages.at(-1).content, intent.text)
+  assert.ok(!options.body.includes('mock-open-dev-key'))
+  return Response.json({ choices: [{message:{content: JSON.stringify({
+    mode: 'watch', days: '3', max: 400, coal: '动力煤', action: 'sign', company: 'ignored'
+  })}}], usage: { total_tokens: 230 } })
+}
+const stats = {}
+const parsedByEvent = await provider(opendev, { ...intent, url: 'https://example.invalid', model: 'invalid' }, mockOpenDev, stats)
+assert.deepEqual(parsedByEvent, {mode:'watch',days:3,max:400,coal:'动力煤'})
+assert.equal(stats.tokens, 230)
+assert.equal(stats.channel, 'OpenDev')
+assert.ok(stats.elapsedMs >= 0)
+for (const more of [{consent:false},{text:'联系 demo@example.com'}, {text:'13800000000'}, {text: {}}])
+  await assert.rejects(provider(opendev, {...intent,...more},mockOpenDev))
+assert.equal(count,1)
+await assert.rejects(provider(opendev,intent,async()=>new Response('ignored',{status:429})),/额度/)
+await assert.rejects(provider(opendev,intent,async()=>Response.json({choices:[{message:{content:'{"mode":"watch","days":8}'}}]})),/范围/)
+await assert.rejects(provider(opendev,intent,async()=>Response.json({choices:[{message:{content:'{"action":"order"}'}}]})))
+const originalFetch=globalThis.fetch
+try {
+  cookie=await login('reader')
+  Object.assign(env,opendev)
+  globalThis.fetch=mockOpenDev
+  const status=await (await api('desk')).json()
+  assert.equal(status.ai, true)
+  assert.equal(status.aiChannel,'OpenDev')
+  assert.equal(status.aiModel,'deepseek-v4.1-flash')
+  assert.ok(!JSON.stringify(status).includes('mock-open-dev-key'))
+  const result=await (await api('intent',intent)).json()
+  assert.equal(result.stats.tokens,230)
+  assert.equal(result.days,3)
+  assert.ok(!JSON.stringify(result).includes('mock-open-dev-key'))
+  assert.equal((await api('intent',{...intent,consent:false})).status,422)
+  assert.equal(count,2)
+  assert.equal((await (await api('desk')).json()).watches.length,0)
+} finally {globalThis.fetch=originalFetch}
+console.log('Validated OpenDev, consent, provider isolation, usage, sensitive data and schema restrictions.')

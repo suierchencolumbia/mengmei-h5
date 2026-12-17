@@ -560,6 +560,24 @@
   background: linear-gradient(165deg, #fff4ea, #fff 65%);
   border: 1px solid #f3dfcf;
 }
+.model-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  border-top: 1px solid #f2e8de;
+  padding-top: 9px;
+  color: #655450;
+  font-size: 12px;
+  margin-top: 10px;
+}
+#parseSummary {
+  color: #76442f;
+  background: #fff6ea;
+  padding: 8px 10px;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
 .prompt h3 {
   color: #862b1e;
 }

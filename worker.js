@@ -1,4 +1,4 @@
-import { apply, catalog, initial, provider, scan } from './desk.mjs'
+import { aiConfig, apply, catalog, initial, IntentError, provider, scan } from './desk.mjs'
 // The hosting layer exposes this Worker only. Public requests may load the sign-in screen and two illustrations.
 const enc = new TextEncoder(),
   age = 7 * 24 * 3600,
@@ -175,8 +175,11 @@ async function dispatch(req, env) {
       ).first()
       if (hits.hits > 12) return reply({ error: '请求频繁，请稍后再试' }, 429)
       try {
-        return reply(await provider(env, { ...body, action: path.slice(5) }))
-      } catch {
+        const stats = {}
+        const data = await provider(env, { ...body, action: path.slice(5) }, fetch, stats)
+        return reply(path === '/api/intent' ? { ...data, stats } : data)
+      } catch (e) {
+        if (e instanceof IntentError) return reply({ error: e.message }, 422)
         return reply(
           {
             error:
@@ -216,7 +219,14 @@ async function dispatch(req, env) {
       ).first()
       if (!result) return reply({ error: '已有新记录，请刷新后重试' }, 409)
     }
-    return reply({ ...state, ai: !!env.DEEPSEEK_API_KEY, amap: !!env.AMAP_WEB_KEY })
+    const config = aiConfig(env)
+    return reply({
+      ...state,
+      ai: Boolean(config),
+      aiChannel: config?.channel || '',
+      aiModel: config?.model || '',
+      amap: !!env.AMAP_WEB_KEY,
+    })
   }
   if (!Object.hasOwn(env.ASSETS, path)) return reply({ error: '页面不存在' }, 404)
   return serve(env, path, head)

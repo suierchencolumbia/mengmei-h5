@@ -8,7 +8,7 @@ const offset = process.argv.indexOf('--port'),
   port = Number(offset >= 0 ? process.argv[offset + 1] : process.env.PORT || 3000)
 const code = String(randomInt(100000000000, 1000000000000))
 const env = local(code)
-for (const name of ['DEEPSEEK_API_KEY', 'DEEPSEEK_MODEL', 'AMAP_WEB_KEY']) env[name] = process.env[name]
+for (const name of ['OPENDEV_API_KEY', 'OPENDEV_MODEL', 'DEEPSEEK_API_KEY', 'DEEPSEEK_MODEL', 'AMAP_WEB_KEY']) env[name] = process.env[name]
 setInterval(() => {
   const now = Math.floor(Date.now() / 1000)
   for (const table of ['entry_sessions', 'entry_attempts'])

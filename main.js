@@ -31,7 +31,7 @@ const out = (text, url, c = '') =>
   `<a class="${c}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${text}</a>`
 const pageTitles = {
   home: '首页',
-  assistant: '蒙煤智采',
+  assistant: '智能采购助手',
   chat: '交易磋商',
   proof: '企业认证',
   privacy: '隐私与授权',

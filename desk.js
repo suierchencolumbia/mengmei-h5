@@ -88,7 +88,7 @@ window.Desk = (() => {
     }
   }
   function promo() {
-    return `<div class="ai-entry">${goBtn(`<i>${icon('spark', 23)}</i><div><b>蒙煤智采 <small class="ai-mark">AI</small></b><p>比到厂价，找更近的煤源</p></div>${icon('right', 16)}`, 'assistant')}${goBtn(icon('bell', 17) + '盯价提醒', 'watch')}</div>`
+    return `<div class="ai-entry">${goBtn(`<i>${icon('spark', 23)}</i><div><b>采购助手 <small class="ai-mark">AI</small></b><p>比到厂价，找更近的煤源</p></div>${icon('right', 16)}`, 'assistant')}${goBtn(icon('bell', 17) + '盯价提醒', 'watch')}</div>`
   }
   function detail(r) {
     if (!eligible(r)) return ''
@@ -178,7 +178,7 @@ window.Desk = (() => {
       block(
         '你的数据保存在何处',
         `<div class="reading"><b>登录与会话</b><p>体验码用于访问校验。服务端按会话暂存示例企业、站内磋商、合同与提醒，最多 7 天，退出时删除。请勿输入真实证件、联系方式、印章或商业秘密。</p>
-    <b>本机与外部服务</b><p>本浏览器保留关注、浏览、演练和地图偏好。在线解析只发送你确认的需求文字给 DeepSeek。在线算路只发送你确认的地址给高德，地图自定义查路经确认发送坐标给 OSRM。外部导航会携带起终点。可用预置地点、手填参数和本地识别。</p>
+    <b>本机与外部服务</b><p>本浏览器保留关注、浏览、演练和地图偏好。在线解析只发送你确认的需求文字给 DeepSeek。使用活动额度时会经 OpenDev 转发。请勿填入个人或企业敏感信息。在线算路只发送你确认的地址给高德，地图自定义查路经确认发送坐标给 OSRM。外部导航会携带起终点。可用预置地点、手填参数和本地识别。</p>
     <b>演示协议</b><p>独立原型，模拟供方、合同和签署仅用于展示。未接入真实订单、支付、征信、签章或微信推送。退出时也会清除本机演示记录。</p></div>` +
           button('清除全部演示记录', 'askClear', '', 'softbtn block'),
       ),

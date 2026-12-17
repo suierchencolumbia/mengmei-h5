@@ -4,6 +4,9 @@ window.Assistant = (() => {
   const coals = ['动力煤', '化工煤', '炼焦煤', '褐煤', '无烟煤']
   const comparison = '采购500吨动力煤，4200大卡以上，送到乌审旗，运价0.45元/吨公里，装卸费6元/吨'
   const watching = '未来三天，动力煤4500大卡以上，挂牌价400元/吨以内提醒我'
+  const oralSample = () => page === 'watch'
+    ? '帮我盯三天动力煤，四千五百大卡以上，每吨不超过四百块就提醒我。'
+    : '给乌审旗买' + (practicing ? '五百吨' : '一万吨') + '动力煤，热值至少四千二百大卡，每吨每公里四毛五，装卸每吨六块，帮我比一下到厂价。'
   const specs = {
     heat: ['最低热值（大卡）', 0, 9000, 1],
     tons: ['采购量（吨）', 1, 1000000, 1],
@@ -101,22 +104,27 @@ window.Assistant = (() => {
     if (!text) return pop('请先说出或填写需求')
     modal(
       '允许本次需求解析',
-      warn('只向 DeepSeek 发送下列文字。请移除精确住址、联系方式及商业秘密。') +
-        `<p class="excerpt">${esc(text)}</p>${cta('确认发送并解析', 'askModel')}`,
+      warn('仅将下列需求文字' + (Desk.state.aiChannel === 'OpenDev' ? '经 OpenDev ' : '') +
+        '发送给 DeepSeek。请移除精确住址、联系方式和商业秘密。解析只填写条件，订阅或下单需另行确认。') +
+        warn('模型 · ' + esc(Desk.state.aiModel)) +
+        `<p class="excerpt" id="intentPreview">${esc(text)}</p>${cta('确认发送并解析', 'askModel')}`,
     )
   }
   async function askModel(_, el) {
     el.disabled = true
     el.textContent = '正在解析…'
-    const text = by('need').value.trim()
+    const text = by('intentPreview').textContent
     try {
-      const raw = await Desk.api('intent', { text, consent: true })
-      if (el.isConnected) parse(raw, 'DeepSeek ')
+      const { stats, ...raw } = await Desk.api('intent', { text, consent: true })
+      if (!el.isConnected) return
+      closeModal()
+      const time = stats ? (stats.elapsedMs / 1000).toFixed(2) + ' 秒' : ''
+      const tokens = stats?.tokens ? ' · ' + stats.tokens + ' tokens' : ''
+      parse(raw, 'DeepSeek · ' + time + tokens + '。')
     } catch (e) {
-      if (el.isConnected) {
-        closeModal()
-        pop(e.message)
-      }
+      if (!el.isConnected) return
+      modal('在线解析未完成', warn(esc(e.message)) + warn('可保留原文，在本机识别并核对字段。') +
+          cta('改用本地识别', 'retryLocal'))
     }
   }
   function listen() {
@@ -162,11 +170,12 @@ window.Assistant = (() => {
   function promptBox(watch) {
     const supported = !!(window.SpeechRecognition || window.webkitSpeechRecognition)
     return `<section class="paper module prompt">
-   <div class="spread"><h3>${icon('spark', 21)} 用一句话${watch ? '设置提醒' : '找煤'}</h3><small>${Desk.state.ai ? 'DeepSeek 可用' : '本地识别'}</small></div>
+   <div class="spread"><h3>${icon('spark', 21)} 用一句话${watch ? '设置提醒' : '找煤'}</h3><small>${Desk.state.ai ? 'DeepSeek' : '本地识别'}</small></div>
    <div class="speech"><textarea id="need" maxlength="250" rows="3" placeholder="${esc(watch ? watching : comparison)}">${esc(requested)}</textarea>${button(icon('mic', 19), 'listen', '', 'mic', `id="voice" aria-label="语音输入" ${supported ? '' : 'disabled'}`)}</div>
    <div class="spread">${button('填入示例', 'example', watch ? 'watch' : 'compare', 'linkbtn')}<div>${button('本地识别', 'parseNeed', '', 'mini')}${Desk.state.ai ? button('AI 解析', 'online', '', 'mini ai') : ''}</div></div>
+   ${Desk.state.ai ? `<div class="model-note">${button('试试口语示例', 'oralSample', '', 'linkbtn')}<span>填入后点“AI 解析”</span></div>` : ''}
    ${!supported ? '<small>当前浏览器可使用键盘听写</small>' : ''}
-   ${message ? warn(esc(message)) : ''}</section>`
+   ${message ? `<p class="hint" id="parseSummary" role="status">${esc(message)}</p>` : ''}</section>`
   }
   function criteria(watch) {
     return `<form id="criteria" class="fields"><div class="dual">
@@ -353,6 +362,10 @@ window.Assistant = (() => {
     <div class="switchline switchpages">${goBtn('到厂比价', 'assistant', !watch ? 'sel' : '')}${goBtn('盯价提醒', 'watch', watch ? 'sel' : '')}</div>
     ${promptBox(watch)}${block(watch ? '订阅条件' : '采购条件', criteria(watch), watch ? '' : button('重置示例', 'example', 'compare', 'linkbtn'))}
     ${watch ? watches() : '<div id="results" aria-live="polite"></div>'}</div>`
+    by('need').oninput = () => {
+      message = ''
+      by('parseSummary')?.remove()
+    }
     by('criteria').oninput = () => {
       if (by('results')) by('results').innerHTML = warn('条件已调整，请重新比价。')
     }
@@ -438,7 +451,19 @@ window.Assistant = (() => {
     parseNeed: () => parse(localIntent(by('need').value), '本地'),
     listen,
     startVoice,
+    oralSample: () => {
+      const box = by('need')
+      box.value = oralSample()
+      requested = box.value
+      message = ''
+      by('parseSummary')?.remove()
+      if (by('results')) by('results').innerHTML = warn('需求已填入，请先解析并核对条件。')
+    },
     online: resolveOnline,
+    retryLocal: () => {
+      closeModal()
+      parse(localIntent(by('need').value), '本地')
+    },
     askModel,
     road,
     lookup,
