@@ -53,7 +53,7 @@ function cost() {
         .map((r) => [r.mid, null]),
     ).keys(),
   ].map((k) => entries.find((x) => x.mid === k && active(x)) || entries.find((x) => x.mid === k))
-  return `<section class="paper prose formbox"><h2>矿点至收货地</h2>
+  return `${Desk.promo()}<section class="paper prose formbox"><h2>矿点至收货地</h2>
  <label>选取一笔参考挂牌<select id="costRow">${unique.map((r) => `<option value="${r.id}">${esc(r.mine)} · ${r.price} 元/吨 · ${status(r)}</option>`).join('')}</select></label>
  ${button(icon('pin') + '<b id="costDest"></b>' + icon('right'), 'dest', '', 'subitem')}
  <div class="rail ratestrip">${[5, 6, 7].map((i) => button(indexTabs[i] + ' ' + feed.indices[i].points.at(-1).value, 'presetCost', i)).join('')}</div>

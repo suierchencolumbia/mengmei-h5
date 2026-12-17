@@ -31,6 +31,14 @@ const out = (text, url, c = '') =>
   `<a class="${c}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${text}</a>`
 const pageTitles = {
   home: '首页',
+  assistant: '蒙煤智采',
+  chat: '交易磋商',
+  proof: '企业认证',
+  privacy: '隐私与授权',
+  contracts: '订单与合同',
+  contract: '合同详情',
+  template: '合同范本',
+  watch: '盯价提醒',
   search: '全市场搜索',
   trade: '煤炭交易',
   map: '地图找煤',
@@ -45,13 +53,13 @@ const pageTitles = {
   favorites: '我的关注',
   recent: '最近浏览',
   records: '演练记录',
-  message: '消息中心',
+  message: '消息',
   cost: '运费测算',
   luck: '周易日签',
   about: '数据说明',
   finance: '金融服务',
 }
-const pages = ['home', 'trade', 'map', 'services', 'me']
+const pages = ['home', 'trade', 'services', 'message', 'me']
 let market,
   rows = [],
   feed,
@@ -80,7 +88,7 @@ function status(r) {
   if (!activeLabels.includes(r.status)) return r.status
   if (when(r.end) <= Date.now()) return '已到期'
   if (when(r.start) > Date.now()) return '待开始'
-  if (r.status === '待开始') return '时段内待核'
+  if (r.status === '待开始') return r.mode === '挂牌' ? '挂牌中' : '交易中'
   return r.status
 }
 const active = (r) => activeLabels.includes(status(r))
@@ -173,7 +181,7 @@ function bar() {
   const nav = pages
     .map((k) =>
       button(
-        icon(k, 23) + pageTitles[k],
+        icon(k, 23) + pageTitles[k] + (k === 'message' ? Desk.badge() : ''),
         'go',
         k,
         k === tab ? 'on' : '',
@@ -182,7 +190,13 @@ function bar() {
     )
     .join('')
   const logo = `<img src="brand.svg" alt=""><span>内蒙古煤炭交易中心</span>`
-  const bell = button(icon('bell', 23), 'go', 'message', 'square bell', 'aria-label="消息中心"')
+  const bell = button(
+    icon('bell', 23) + Desk.badge(),
+    'go',
+    'message',
+    'square bell',
+    'aria-label="消息中心"',
+  )
   const flag = '<span class="demo">模拟数据</span>'
   by('head').innerHTML =
     `<div class="headerwrap">${goBtn(logo, 'home', 'logolink')}${flag}<nav class="topnav">${nav}</nav>${bell}</div>` +
@@ -197,6 +211,7 @@ function render(top = true) {
   closeModal()
   filterKey = ''
   if (page === 'map') CoalMap.unmount()
+  Assistant.leave()
   try {
     here = decodeURIComponent(location.hash.slice(1)) || 'home'
   } catch {
@@ -204,6 +219,8 @@ function render(top = true) {
   }
   ;[page, arg = ''] = here.split('/')
   if (!Object.hasOwn(pageTitles, page)) page = 'home'
+  by('notice').className = ''
+  Desk.enter()
   document.body.dataset.page = page
   bar()
   let c = by('content')
@@ -245,7 +262,7 @@ function render(top = true) {
         amap: CoalMap.amap(r),
       })
     } else c.innerHTML = empty('未收录该场次', goBtn('返回交易大厅', 'trade', 'redbtn'))
-  } else renderServices(c)
+  } else if (!Desk.render(c) && !Assistant.render(c)) renderServices(c)
   if (top) window.scrollTo(0, 0)
   updateTimers()
 }
@@ -255,6 +272,10 @@ function changed() {
     if (order === '里程最近') order = '推荐'
   }
   if (!market || !here || page === 'map') return
+  if (page === 'assistant') {
+    Assistant.sync()
+    return
+  }
   if (page === 'cost') {
     updateCost()
     return
@@ -284,7 +305,7 @@ async function start() {
     ;[market, feed, geo, aliases, routes] = await Promise.all(
       ['market', 'feed', 'geo', 'aliases', 'routes'].map(load),
     )
-    rows = market.rows
+    await Desk.init()
     CoalMap.init({
       geo,
       routes,
@@ -300,7 +321,7 @@ async function start() {
       },
       notify: pop,
     })
-    Object.assign(actions, marketActs, serviceActs)
+    Object.assign(actions, marketActs, serviceActs, Desk.actions, Assistant.actions)
     render()
     setInterval(updateTimers, 1000)
   } catch (err) {
@@ -332,6 +353,7 @@ actions.logout = async (_, el) => {
       cache: 'no-store',
     })
     if (!r.ok) throw Error()
+    Desk.clearLocal()
     visitChannel?.postMessage('logout')
     location.replace('/')
   } catch {

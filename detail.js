@@ -227,7 +227,7 @@
         ${note ? `<p class="dt-note">${esc(note)}</p>` : ''}
         <div class="dt-time"><span>${esc(r.mode)}开始</span><time>${esc(r.start || '—')}</time>
           <span>${esc(r.mode)}结束</span><time>${esc(r.end || '—')}</time></div>
-        <div class="dt-ctas"><button class="dt-try" type="button" data-act="tryTrade" data-id="${esc(r.id)}">${esc(r.mode)}演练</button>
+        ${window.Desk.detail(r)}<div class="dt-ctas"><button class="dt-try" type="button" data-act="tryTrade" data-id="${esc(r.id)}">${esc(r.mode)}演练</button>
           ${sourceLink(r.url, '官网栏目', 'dt-origin')}</div>
         <p class="dt-caution">演练仅保存在本机，不会提交真实交易。</p>
       </section>

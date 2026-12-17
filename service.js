@@ -69,7 +69,8 @@ const fortuneLink = () =>
   `<aside class="egg">${submenu('circle', '周易日签', 'luck', '今日宜交易吗？')}</aside>`
 function homepage() {
   const p = feed.indices[0].points.at(-1)
-  return `<div class="first"><div class="launch"><section class="cover"><div><h1>煤炭交易大厅</h1><p>挂牌 · 竞价 · 询价</p>${goBtn('进入市场', 'trade', 'coverbtn')}</div></section>${quickPanel()}</div></div>
+  return `<div class="first"><div class="launch"><section class="cover"><div><h1>蒙煤交易大厅</h1><p>挂牌 · 竞价 · 询价</p>${goBtn('进入市场', 'trade', 'coverbtn')}</div></section>${quickPanel()}</div></div>
+ ${Desk.promo()}
  <div class="homecols"><div><section class="paper quoteBlock">
  ${heading('价格指数', moreLink('全部指数', 'index'))}<div class="rates">${[0, 3, 4].map(panelRate).join('')}</div><div class="subsource"><span>示例日期 ${p.date}</span><span>元/吨 · 模拟环比</span></div></section>
  <section class="paper transportPromo">${button('<i>' + icon('truck', 27) + '</i><div><b>运输目的地</b><p>' + esc(CoalMap.dest()?.n || '添加收货地，比较矿点公路里程') + '</p></div><span>' + (CoalMap.dest() ? '更换' : '设置') + '</span>', 'dest')}</section>
@@ -129,10 +130,6 @@ function setupChart() {
 function officialGroup(list) {
   return `<section class="paper menulist">${list.map(([t, k]) => out(`<b>${t}</b><span>交易中心官网</span>${icon('right', 17)}`, feed.links[k], 'subitem')).join('')}</section>`
 }
-function msgPage() {
-  let followed = fav.map(rowBy).filter(Boolean)
-  return `<section class="paper menulist">${heading('关注场次')}${followed.map((r) => button(`<b>${esc(r.mine || r.firm)}</b><span>${esc(status(r))}</span>${icon('right', 17)}`, 'openDetail', r.id, 'subitem')).join('') || '<p class="soft">关注交易场次后，可在此查看时间和状态。</p>'}</section><section class="paper newsbox">${heading('平台公告', button('更多', 'newsTab', '平台公告', 'sectionlink'))}${headsup(newsList('平台公告').slice(0, 8))}</section>`
-}
 function renderServices(c) {
   const container = (inner) => (c.innerHTML = '<div class="narrow">' + inner + '</div>')
   if (page === 'index') {
@@ -148,22 +145,6 @@ function renderServices(c) {
     by('newsRail').scrollLeft = Math.max(0, by('newsRail').querySelector('.sel').offsetLeft - 80)
     return
   }
-  if (page === 'services')
-    return container(
-      `<section class="paper">${quickPanel()}</section><section class="paper menulist">${heading('交易服务')}${submenu('pin', '设置运输地', 'map', CoalMap.dest()?.n || '地图选点')}${submenu('doc', '我的演练', 'records', records.length + ' 笔')}${submenu('bell', '交易消息', 'message')}</section>${officialGroup(
-        [
-          ['中长期交易', 'longterm'],
-          ['平台规则', 'rules'],
-          ['风险提示', 'risk'],
-          ['常见问题', 'faq'],
-        ],
-      )}${fortuneLink()}${foot()}`,
-    )
-  if (page === 'me')
-    return container(
-      `<section class="profile"><div>${icon('me', 30)}</div><div><h2>我的交易助手</h2><p>演示账户 · 数据保存在本机</p></div></section><section class="paper menulist">${submenu('heart', '我的关注', 'favorites', fav.length + ' 条')}${submenu('history', '最近浏览', 'recent', recent.length + ' 条')}${submenu('doc', '交易演练记录', 'records', records.length + ' 笔')}${button(icon('pin', 22) + '<b>运输地</b><span>' + esc(CoalMap.dest()?.n || '未设置') + '</span>' + icon('right', 17), 'dest', '', 'subitem')}${submenu('bell', '消息中心', 'message')}</section>${fortuneLink()}<section class="paper menulist">${submenu('info', '数据与使用说明', 'about')}${out(icon('services', 22) + '<b>煤婆 · 企业报价与审核</b><span>GitHub</span>' + icon('right', 17), 'https://github.com/suierchencolumbia/meipo-h5', 'subitem')}</section><section class="paper menulist">${button('退出登录', 'logout', '', 'endVisit')}</section>${foot()}`,
-    )
-  if (page === 'message') return container(msgPage())
   if (page === 'luck') {
     container('<div id="fortune"></div>')
     luck()
@@ -220,7 +201,7 @@ function renderServices(c) {
   const isChem = page === 'chem'
   if (page === 'long')
     return container(
-      `<section class="paper prose"><h2>中长期交易</h2><p>通过内蒙古煤炭交易中心官网查看中长期交易专区、合同安排与平台规则。签约需在官方平台办理。</p></section>${officialGroup(
+      `<section class="paper menulist">${submenu('doc', '煤炭买卖合同范本', 'template', '模拟现货')}${submenu('services', '我的合同', 'contracts')}</section><section class="paper prose"><h2>中长期交易</h2><p>通过内蒙古煤炭交易中心官网查看中长期交易专区、合同安排与平台规则。签约需在官方平台办理。</p></section>${officialGroup(
         [
           ['中长期交易专区', 'longterm'],
           ['平台公告', 'notice'],
@@ -230,7 +211,7 @@ function renderServices(c) {
       )}`,
     )
   container(
-    `<section class="paper prose"><h2>${pageTitles[page]}</h2><p>选择交易方式，在内蒙古煤炭交易中心官网查看最新场次。</p></section>${officialGroup(
+    `${isChem ? '' : Desk.promo()}<section class="paper prose"><h2>${pageTitles[page]}</h2><p>选择交易方式，在内蒙古煤炭交易中心官网查看最新场次。</p></section>${officialGroup(
       [
         ['挂牌', isChem ? 'chemical' : 'transport'],
         ['竞价', isChem ? 'chemicalBid' : 'transportBid'],

@@ -1,3 +1,4 @@
+import { apply, catalog, initial, provider, scan } from './desk.mjs'
 // The hosting layer exposes this Worker only. Public requests may load the sign-in screen and two illustrations.
 const enc = new TextEncoder(),
   age = 7 * 24 * 3600,
@@ -62,7 +63,11 @@ async function dispatch(req, env) {
   const head = req.method === 'HEAD',
     get = req.method === 'GET' || head
   if (get && (path === '/mine.svg' || path === '/brand.svg')) return serve(env, path, head)
-  if (!get && (req.method !== 'POST' || !['/api/login', '/api/logout'].includes(path)))
+  if (
+    !get &&
+    (req.method !== 'POST' ||
+      !['/api/login', '/api/logout', '/api/desk', '/api/intent', '/api/route'].includes(path))
+  )
     return reply({ error: '不支持该请求' }, 405)
   if (
     !get &&
@@ -98,12 +103,14 @@ async function dispatch(req, env) {
     if (+req.headers.get('Content-Length') > 256) return reply({ error: '请输入 12 位登录码' }, 400)
     const raw = await req.text()
     if (raw.length > 256) return reply({ error: '请输入 12 位登录码' }, 400)
-    let code
+    let code, role, agreed
     try {
-      code = JSON.parse(raw)?.code
+      ;({ code, role, agreed } = JSON.parse(raw))
     } catch {}
     if (typeof code !== 'string' || !/^\d{12}$/.test((code = code.replace(/[\s-]/g, ''))))
       return reply({ error: '请输入 12 位登录码' }, 400)
+    if (agreed !== true || !['reader', 'trader'].includes(role))
+      return reply({ error: '请选择身份并阅读演示协议及隐私说明' }, 400)
     const win = Math.floor(now / 600),
       exp = (win + 1) * 600
     const bucket = await mac('attempt:' + win + ':' + (req.headers.get('CF-Connecting-IP') || 'shared'))
@@ -128,7 +135,13 @@ async function dispatch(req, env) {
     await env.DB.batch([
       db('DELETE FROM entry_attempts WHERE expires<=? OR bucket=?', now, bucket),
       db('DELETE FROM entry_sessions WHERE expires<=? OR digest=?', now, digest || ''),
-      db('INSERT INTO entry_sessions(digest,expires) VALUES(?,?)', nextHash, now + age),
+      db(
+        'INSERT INTO entry_sessions(digest,expires,desk,demo_day) VALUES(?,?,?,?)',
+        nextHash,
+        now + age,
+        JSON.stringify(initial(role)),
+        new Date(Date.now() + 28800000).toISOString().slice(0, 10),
+      ),
     ])
     return reply({ ok: true }, 200, { 'Set-Cookie': authCookie(req, next, age) })
   }
@@ -140,6 +153,71 @@ async function dispatch(req, env) {
     return reply({ error: '请先输入本地体验码' }, 401)
   }
   if (path === '/api/session') return reply({ ok: true })
+  if (['/api/desk', '/market.json', '/api/intent', '/api/route'].includes(path)) {
+    let body = {}
+    if (!get) {
+      const raw = await req.text()
+      if (raw.length > 1400) return reply({ error: '内容过长' }, 413)
+      try {
+        body = JSON.parse(raw)
+      } catch {
+        return reply({ error: '格式错误' }, 400)
+      }
+      if (!body || typeof body !== 'object') return reply({ error: '请求无效' }, 400)
+    }
+    if (path === '/api/intent' || path === '/api/route') {
+      if (get) return reply({ error: '请提交条件' }, 405)
+      const bucket = await mac('provider:' + digest + ':' + Math.floor(now / 60))
+      const hits = await db(
+        'INSERT INTO entry_attempts(bucket,hits,expires) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 RETURNING hits',
+        bucket,
+        now + 60,
+      ).first()
+      if (hits.hits > 12) return reply({ error: '请求频繁，请稍后再试' }, 429)
+      try {
+        return reply(await provider(env, { ...body, action: path.slice(5) }))
+      } catch {
+        return reply(
+          {
+            error:
+              path === '/api/intent'
+                ? '暂未解析，请使用本地识别或手动填写'
+                : '无法取得唯一路线，请细化地址或手填里程',
+          },
+          422,
+        )
+      }
+    }
+    const current = await db(
+      'SELECT desk,revision,demo_day,expires FROM entry_sessions WHERE digest=? AND expires>?',
+      digest,
+      now,
+    ).first()
+    if (!current) return reply({ error: '登录已过期' }, 401)
+    const data = catalog(JSON.parse(env.ASSETS['/market.json']), current.demo_day)
+    if (path === '/market.json') return reply(data)
+    const state = JSON.parse(current.desk)
+    if (!get) {
+      if (body.version !== current.revision) return reply({ error: '当前记录已更新，请刷新后重试' }, 409)
+      try {
+        apply(state, body, [...state.extra, ...data.rows], Date.now(), current.expires * 1000)
+      } catch (e) {
+        return reply({ error: e instanceof TypeError ? '请核对输入内容' : e.message }, 400)
+      }
+    }
+    if (scan(state, [...state.extra, ...data.rows], Date.now()) || !get) {
+      state.version = current.revision + 1
+      const result = await db(
+        'UPDATE entry_sessions SET desk=?,revision=? WHERE digest=? AND revision=? RETURNING revision',
+        JSON.stringify(state),
+        state.version,
+        digest,
+        current.revision,
+      ).first()
+      if (!result) return reply({ error: '已有新记录，请刷新后重试' }, 409)
+    }
+    return reply({ ...state, ai: !!env.DEEPSEEK_API_KEY, amap: !!env.AMAP_WEB_KEY })
+  }
   if (!Object.hasOwn(env.ASSETS, path)) return reply({ error: '页面不存在' }, 404)
   return serve(env, path, head)
 }

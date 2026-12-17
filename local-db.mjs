@@ -19,7 +19,7 @@ export function local(code) {
   }
   const secret = randomBytes(32).toString('hex')
   const names =
-    'index.html brand.svg mine.svg detail.css market.css map.css style.css main.js service.js icons.js detail.js tools.js market.js map.js lunar.js lunar.LICENSE geo.json aliases.json routes.json market.json feed.json'.split(
+    'index.html brand.svg mine.svg detail.css market.css map.css style.css main.js desk.js assistant.js desk.css service.js icons.js detail.js tools.js market.js map.js lunar.js lunar.LICENSE geo.json aliases.json routes.json market.json feed.json'.split(
       ' ',
     )
   const ASSETS = Object.fromEntries(names.map((n) => ['/' + n, fs.readFileSync(n, 'utf8')]))

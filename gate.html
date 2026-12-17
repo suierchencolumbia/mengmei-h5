@@ -42,7 +42,7 @@
         margin: 0 0 20px 3px;
       }
       header img {
-        width: 1.8em;
+        width: 2.5em;
       }
       header span {
         color: #a93b23;
@@ -234,6 +234,80 @@
           margin-top: 12px;
         }
       }
+
+      .roles {
+        display: flex;
+        background: #f6f3f1;
+        border-radius: 12px;
+        padding: 4px;
+        gap: 4px;
+      }
+      .roles button {
+        flex: 1;
+        font-weight: 650;
+        border-radius: 9px;
+        padding: 10px 0;
+        font-size: 15px;
+        color: #6a6160;
+      }
+      .roles [aria-pressed='true'] {
+        background: white;
+        box-shadow: 0 2px 7px #5b201016;
+        color: #bd3523;
+      }
+      #roleHint {
+        font-size: 13px;
+        color: #706763;
+        margin: 10px 0 19px;
+        min-height: 20px;
+      }
+      #policy {
+        font-size: 13px;
+        display: flex;
+        align-items: flex-start;
+        color: #5d6170;
+        gap: 6px;
+        margin: 0 0 15px;
+        flex-wrap: wrap;
+      }
+      #policy input {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        margin: 2px 0;
+        accent-color: #c53a28;
+      }
+      #policy label {
+        font-size: inherit;
+        font-weight: 400;
+        margin: 0;
+      }
+      #policy button {
+        color: #b5331c;
+      }
+      dialog {
+        border: 0;
+        border-radius: 18px;
+        color: #25232a;
+        width: min(90%, 410px);
+        padding: 24px;
+      }
+      dialog::backdrop {
+        background: #24232266;
+      }
+      dialog p {
+        font-size: 14px;
+        line-height: 1.9;
+        color: #555;
+        margin: 12px 0;
+      }
+      dialog button {
+        color: #b5331c;
+        font-weight: bold;
+      }
+      #enter {
+        background: linear-gradient(100deg, #db4932, #b42b20);
+      }
     </style>
   </head>
   <body>
@@ -241,10 +315,15 @@
       <header><img alt="" src="/brand.svg" />内蒙古煤炭交易中心<span>本地演示</span></header>
       <section>
         <div class="hero">
-          <h1>煤炭交易大厅</h1>
-          <p>挂牌 · 竞价 · 询价</p>
+          <h1>蒙煤交易大厅</h1>
+          <p>找煤 · 比价 · 签约</p>
         </div>
         <form id="login" method="post" action="/api/login" novalidate>
+          <div class="roles" role="group" aria-label="登录身份">
+            <button type="button" data-role="reader" aria-pressed="true">普通用户</button>
+            <button type="button" data-role="trader" aria-pressed="false">企业交易员</button>
+          </div>
+          <p id="roleHint">查行情、比运费、订阅盯价。下单时可升级认证。</p>
           <label for="code">本地体验码</label>
           <div class="field">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -272,11 +351,21 @@
             </button>
           </div>
           <p role="alert" id="error"></p>
+          <div id="policy">
+            <input type="checkbox" id="agree" /><label for="agree">已阅读并同意</label
+            ><button type="button" id="terms">《演示协议》</button
+            ><button type="button" id="privacy">《隐私说明》</button>
+          </div>
           <button id="enter" type="submit">登录</button>
         </form>
       </section>
       <footer>查看启动终端中的本地体验码，请勿输入线上登录码。</footer>
     </main>
+    <dialog id="policyText">
+      <strong></strong>
+      <p></p>
+      <button type="button">我知道了</button>
+    </dialog>
     <script>
       'use strict'
       const form = document.getElementById('login'),
@@ -284,6 +373,29 @@
         eye = document.getElementById('eye'),
         enter = document.getElementById('enter'),
         message = document.getElementById('error')
+      let role = 'reader'
+      const policy = document.getElementById('policyText')
+      policy.querySelector('button').onclick = () => policy.close()
+      for (const el of document.querySelectorAll('[data-role]'))
+        el.onclick = () => {
+          role = el.dataset.role
+          document
+            .querySelectorAll('[data-role]')
+            .forEach((b) => b.setAttribute('aria-pressed', String(b === el)))
+          document.getElementById('roleHint').textContent =
+            role === 'reader'
+              ? '查行情、比运费、订阅盯价。下单时可升级认证。'
+              : '登录后绑定示例企业，体验磋商、签约与交收。'
+        }
+      for (const id of ['terms', 'privacy'])
+        document.getElementById(id).onclick = () => {
+          policy.querySelector('strong').textContent = id === 'terms' ? '演示协议' : '隐私说明'
+          policy.querySelector('p').textContent =
+            id === 'terms'
+              ? '本应用为独立比赛原型。所有报价、撮合、身份和签署均为模拟，不构成交易、支付或电子签章。仅限使用虚构资料。请勿输入真实平台密码、证照或业务机密。'
+              : '体验码用于验证访问权限。服务端在本次会话中暂存示例身份、磋商、合同和提醒，最长 7 天，退出时删除。本机保存关注、演练和地图偏好。请勿输入个人敏感信息。语音、在线解析和地址算路须另行确认。可在「我的」查看、清除或退出。'
+          policy.showModal()
+        }
       function normalize() {
         return code.value.normalize('NFKC').replace(/[\s\u200b\u2010-\u2015\u2212-]/g, '')
       }
@@ -311,6 +423,10 @@
           code.focus()
           return
         }
+        if (!document.getElementById('agree').checked) {
+          error('请先阅读并勾选演示协议与隐私说明')
+          return
+        }
         error('')
         enter.disabled = true
         enter.textContent = '正在登录…'
@@ -321,7 +437,7 @@
           const response = await fetch('/api/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code: value }),
+            body: JSON.stringify({ code: value, role, agreed: true }),
             credentials: 'same-origin',
             cache: 'no-store',
             signal: controller.signal,
@@ -330,6 +446,7 @@
           const data = await response.json().catch(() => null)
           if (response.ok && data?.ok === true) {
             code.value = ''
+            if (role === 'trader') history.replaceState(null, '', '#proof')
             window.location.reload()
             return
           }

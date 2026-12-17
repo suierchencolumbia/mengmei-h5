@@ -10,7 +10,14 @@ const query = (path, body, origin = site) =>
   worker.fetch(
     new Request(site + path, {
       headers: { cookie, origin, 'Content-Type': 'application/json' },
-      ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}),
+      ...(body
+        ? {
+            method: 'POST',
+            body: JSON.stringify(
+              path === '/api/login' ? { role: 'reader', agreed: true, ...body } : body,
+            ),
+          }
+        : {}),
     }),
     env,
   )
