@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#fff8f5" />
+    <title>内蒙古煤炭交易中心 · 演示版</title>
+    <link rel="icon" href="/brand.svg" type="image/svg+xml" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(175deg, #fff5ef, #f6f7fa 57%);
+        color: #192236;
+        font:
+          16px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          'Microsoft YaHei',
+          'Noto Sans CJK SC',
+          sans-serif;
+        padding: max(24px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+      }
+      main {
+        width: min(100%, 450px);
+        min-width: 0;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 800;
+        font-size: clamp(16px, 4.6vw, 21px);
+        letter-spacing: -0.3px;
+        margin: 0 0 20px 3px;
+      }
+      header img {
+        width: 1.8em;
+      }
+      header span {
+        color: #a93b23;
+        background: #ffe8db;
+        font-size: 12px;
+        letter-spacing: 0;
+        font-weight: 500;
+        padding: 2px 6px;
+        border-radius: 5px;
+      }
+      section {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow:
+          0 14px 48px #4812090d,
+          0 2px 7px #48120905;
+      }
+      .hero {
+        aspect-ratio: 1200/430;
+        background: #ffe6ce url(/mine.svg) no-repeat center/100% 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding-left: 6%;
+        container-type: inline-size;
+      }
+      h1,
+      p {
+        margin: 0;
+      }
+      h1 {
+        color: #721912;
+        font-size: clamp(18px, 5.7vw, 26px);
+        font-weight: 800;
+        line-height: 1.4;
+      }
+      .hero p {
+        color: #87301d;
+        margin-top: 4px;
+        font-weight: 500;
+        font-size: clamp(12px, 3.6vw, 16px);
+        letter-spacing: 0.04em;
+      }
+      form {
+        padding: clamp(20px, 6vw, 30px);
+      }
+      label {
+        display: block;
+        font-weight: 650;
+        font-size: 17px;
+        margin-bottom: 10px;
+      }
+      .field {
+        display: flex;
+        align-items: center;
+        background: #f6f7fa;
+        border: 1px solid #e3e6eb;
+        border-radius: 12px;
+        padding-left: 14px;
+        gap: 10px;
+        color: #667284;
+      }
+      .field:focus-within {
+        border-color: #e54733;
+        box-shadow: 0 0 0 3px #ee2e2710;
+        background: #fff;
+        color: #b5331c;
+      }
+      .field:has(input[aria-invalid='true']) {
+        border-color: #d52232;
+      }
+      button,
+      input {
+        font: inherit;
+        min-width: 0;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button:focus-visible {
+        outline: 3px solid #2852a8;
+        outline-offset: 2px;
+      }
+      input {
+        flex: 1;
+        color: #192236;
+        letter-spacing: 0.11em;
+        font-variant-numeric: tabular-nums;
+        height: 52px;
+        font-size: 18px;
+        outline: none;
+      }
+      input::placeholder {
+        font-size: 16px;
+        letter-spacing: normal;
+        color: #727e90;
+      }
+      #eye {
+        width: 46px;
+        height: 46px;
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+      }
+      svg {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        width: 21px;
+        height: 21px;
+        flex: none;
+      }
+      #eye[aria-pressed='true'] path:last-child {
+        display: none;
+      }
+      #error {
+        font-size: 14px;
+        color: #bd1827;
+        line-height: 20px;
+        min-height: 20px;
+        margin: 5px 0 4px;
+      }
+      #enter {
+        border-radius: 12px;
+        height: 50px;
+        display: block;
+        width: 100%;
+        font-size: 17px;
+        font-weight: 650;
+        color: #fff;
+        letter-spacing: 0.04em;
+        background: linear-gradient(110deg, #ff5631, #df112a);
+        box-shadow: 0 4px 12px #e4312921;
+      }
+      #enter:disabled {
+        opacity: 0.7;
+        cursor: progress;
+      }
+      button:active {
+        opacity: 0.8;
+      }
+      footer {
+        text-align: center;
+        color: #667284;
+        font-size: 13px;
+        margin-top: 21px;
+      }
+      @media (max-width: 345px) {
+        header {
+          gap: 5px;
+        }
+        form {
+          padding: 18px 15px;
+        }
+        .field {
+          gap: 6px;
+          padding-left: 11px;
+        }
+        input {
+          letter-spacing: 0.06em;
+        }
+        .hero p {
+          font-size: 12px;
+        }
+      }
+      @media (max-height: 520px) {
+        body {
+          place-items: start center;
+          padding-top: 12px;
+        }
+        header {
+          margin-bottom: 10px;
+        }
+        .hero {
+          display: none;
+        }
+        form {
+          padding-block: 16px;
+        }
+        footer {
+          margin-top: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header><img alt="" src="/brand.svg" />内蒙古煤炭交易中心<span>本地演示</span></header>
+      <section>
+        <div class="hero">
+          <h1>煤炭交易大厅</h1>
+          <p>挂牌 · 竞价 · 询价</p>
+        </div>
+        <form id="login" method="post" action="/api/login" novalidate>
+          <label for="code">本地体验码</label>
+          <div class="field">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4.5" y="10" width="15" height="11.5" rx="3" />
+              <path d="M7.2 10V7a4.8 4.8 0 0 1 9.6 0v3M12 15v2" />
+            </svg>
+            <input
+              id="code"
+              name="code"
+              type="password"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="请输入 12 位登录码"
+              required
+              aria-describedby="error"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+            <button type="button" id="eye" aria-pressed="false" aria-label="显示登录码">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 12Q6 5 12 5t10 7q-4 7-10 7T2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+                <path d="M4 3l16 18" />
+              </svg>
+            </button>
+          </div>
+          <p role="alert" id="error"></p>
+          <button id="enter" type="submit">登录</button>
+        </form>
+      </section>
+      <footer>查看启动终端中的本地体验码，请勿输入线上登录码。</footer>
+    </main>
+    <script>
+      'use strict'
+      const form = document.getElementById('login'),
+        code = document.getElementById('code'),
+        eye = document.getElementById('eye'),
+        enter = document.getElementById('enter'),
+        message = document.getElementById('error')
+      function normalize() {
+        return code.value.normalize('NFKC').replace(/[\s\u200b\u2010-\u2015\u2212-]/g, '')
+      }
+      function error(text) {
+        message.textContent = text
+        code.setAttribute('aria-invalid', String(!!text))
+      }
+      code.addEventListener('input', () => {
+        const value = normalize()
+        if (value !== code.value) code.value = value
+        error('')
+      })
+      eye.addEventListener('click', () => {
+        const show = code.type === 'password'
+        code.type = show ? 'text' : 'password'
+        eye.setAttribute('aria-pressed', String(show))
+        eye.setAttribute('aria-label', show ? '隐藏登录码' : '显示登录码')
+      })
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault()
+        if (enter.disabled) return
+        const value = normalize()
+        if (!/^\d{12}$/.test(value)) {
+          error('请输入完整的 12 位数字登录码')
+          code.focus()
+          return
+        }
+        error('')
+        enter.disabled = true
+        enter.textContent = '正在登录…'
+        code.readOnly = true
+        const controller = new AbortController(),
+          timer = setTimeout(() => controller.abort(), 15000)
+        try {
+          const response = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: value }),
+            credentials: 'same-origin',
+            cache: 'no-store',
+            signal: controller.signal,
+            redirect: 'error',
+          })
+          const data = await response.json().catch(() => null)
+          if (response.ok && data?.ok === true) {
+            code.value = ''
+            window.location.reload()
+            return
+          }
+          error(
+            data?.error ||
+              (response.status === 429
+                ? '尝试次数过多，请稍后重试'
+                : response.status === 401
+                  ? '登录码有误，请重新输入'
+                  : '暂时无法登录，请稍后再试'),
+          )
+          if (response.status === 401) {
+            code.focus()
+            code.select()
+          }
+        } catch {
+          error('连接超时或网络不可用，请重试')
+        } finally {
+          clearTimeout(timer)
+          enter.disabled = false
+          enter.textContent = '登录'
+          code.readOnly = false
+        }
+      })
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) location.reload()
+      })
+    </script>
+  </body>
+</html>

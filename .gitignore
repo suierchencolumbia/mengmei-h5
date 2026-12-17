@@ -1,0 +1,10 @@
+node_modules/
+.env*
+.dev.vars*
+.DS_Store
+*.log
+*.sqlite*
+*.db
+*.pem
+*登录码*.txt
+*体验码*.txt
