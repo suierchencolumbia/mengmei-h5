@@ -32,7 +32,7 @@ function matchRows(f = filter) {
     if (
       (f.q && !(parseFloat(r.q) >= Number(f.q))) ||
       (f.p && (!r.price || r.price > Number(f.p))) ||
-      (f.s && !(parseFloat(r.s) <= Number(f.s)))
+      (f.s && !(parseFloat(String(r.s).replace(/^≤/,'')) <= Number(f.s)))
     )
       return false
     if ((f.day && r.end.slice(0, 10) < f.day) || (f.until && r.start.slice(0, 10) > f.until))
@@ -82,8 +82,8 @@ function tradeView() {
      '',
    )}${button(icon('filter', 16) + '筛选' + (picked.length ? '·' + picked.length : ''), 'filter', 'all', 'filterall')}</div>
  <div id="dropdown" hidden></div></div>
- <div class="tresults"><section class="orderline"><span id="summary"></span><div>${button(icon('map', 16) + '地图看', 'filteredMap', '', 'miniMap')}<label aria-label="排序"><select id="sort" aria-label="排序方式">${['推荐', '最新', '价格最低', '热值最高', '里程最近'].map((o) => `<option ${order === o ? 'selected' : ''}>${o}</option>`).join('')}</select>${icon('down', 14)}</label></div></section>
- <div id="matches"></div><div class="note-center">模拟场次 · ${esc(market.snapshot)}<br>仅演示筛选和报价，不会提交交易</div></div>`
+ <div class="tresults"><div class="ruleStrip">${Portal.rule(tradeMode)}${goBtn('中长期交易 ›','long')}</div><div class="snapline"><span>${practicing ? '示例市场 · 仅供演练' : '官网采集 · ' + market.snapshot}</span>${button(portal.sample?'演练说明':practicing ? '返回官网快照' : '交易演练 ›', portal.sample?'chooseScene':'scene', practicing ? 'official' : 'practice')}</div><section class="orderline"><span id="summary"></span><div>${button(icon('map', 16) + '地图看', 'filteredMap', '', 'miniMap')}<label aria-label="排序"><select id="sort" aria-label="排序方式">${['推荐', '最新', '价格最低', '热值最高', '里程最近'].map((o) => `<option ${order === o ? 'selected' : ''}>${o}</option>`).join('')}</select>${icon('down', 14)}</label></div></section>
+ <div id="matches"></div><div class="note-center">${practicing ? '示例场次 · 不会提交交易' : '内蒙古煤炭交易中心官网快照 · 非实时<br>仅收录部分场次，最新状态以官网为准'}</div></div>`
 }
 function bindMarket() {
   by('query').oninput = (e) => {
@@ -118,8 +118,8 @@ function renderCards() {
   by('matches').innerHTML = matches.length
     ? `<div class="lots">${matches.slice(0, shown).map(lotCard).join('')}</div>${matches.length > shown ? button('加载更多', 'more', '', 'more') : ''}`
     : empty(
-        '没有符合条件的场次',
-        `<p>可切换市场或放宽筛选条件。</p>${alt ? button('在全部市场搜索', 'allSearch', '', 'redbtn') : button('清空筛选', 'resetTrade', '', 'redbtn')}`,
+        '当前列表没有匹配场次',
+        `<p>${practicing ? '可切换市场或放宽筛选条件。' : '本次快照只收录部分场次，可切换交易方式或查看官网。'}</p>${alt ? button('在全部市场搜索', 'allSearch', '', 'redbtn') : button('清空筛选', 'resetTrade', '', 'redbtn')}`,
       )
   updateTimers()
 }
@@ -131,7 +131,8 @@ function lotCard(r) {
     r.q ? 'Q' + r.q : '',
     r.s ? '硫 ' + r.s + '%' : '',
     r.a ? '灰 ' + r.a + '%' : '',
-    r.trade,
+    r.official && r.source.cancPrsnLimit === '1' ? '定向交易' : r.trade,
+    r.source.isWholeOrder === '1' ? '整单' : '',
   ]
     .filter(Boolean)
     .slice(0, 3)
@@ -229,6 +230,8 @@ const marketActs = {
   direction: (id) => {
     if (direction !== id) {
       direction = id
+      if (!practicing && !rows.some(r => r.dir === id && inMode(r, tradeMode)))
+        tradeMode = marketModes.find(m => rows.some(r => r.dir === id && inMode(r,m))) || '挂牌'
       filter = {}
       newList()
     }

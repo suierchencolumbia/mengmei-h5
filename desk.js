@@ -16,7 +16,7 @@ window.Desk = (() => {
     `<section class="paper module">${heading(t, action)}${body}</section>`
   const pair = (label, value) => `<div class="pair"><span>${label}</span><b>${esc(value)}</b></div>`
   const companyBlock = () =>
-    `<div class="identity"><i>${icon('shield', 27)}</i><div><h3>${esc(state.company || (state.role === 'trader' ? '企业交易员' : '普通用户'))}</h3><p>${verified() ? '示例经办人 · 已模拟认证' : '可浏览、询价和订阅行情'}</p></div>${goBtn(verified() ? '查看认证' : '去认证', 'proof', 'mini')}</div>`
+    `<div class="identity"><i>${icon('shield', 27)}</i><div><h3>${esc(state.company || (state.role === 'trader' ? '企业交易员' : '普通用户'))}</h3><p>${verified() ? '示例经办人 · 已模拟认证' : '可看行情、模拟磋商，下单前需认证'}</p></div>${goBtn(verified() ? '查看认证' : '去认证', 'proof', 'mini')}</div>`
   async function api(path, body) {
     const r = await fetch('/api/' + path, {
       cache: 'no-store',
@@ -35,7 +35,11 @@ window.Desk = (() => {
   function load(next) {
     if (state && state.version > next.version) return
     state = next
-    rows.splice(0, rows.length, ...state.extra, ...market.rows)
+    refreshRows()
+  }
+  function refreshRows() {
+    const currentRows = practicing ? [...state.extra, ...market.practice.rows] : market.rows
+    rows.splice(0, rows.length, ...currentRows)
   }
   async function sync() {
     if (document.hidden || busy || !state) return
@@ -92,9 +96,10 @@ window.Desk = (() => {
   }
   function detail(r) {
     if (!eligible(r)) return ''
+    if (r.official) return goBtn(icon('spark', 17) + ' 计算到厂价', 'assistant/' + r.id, 'redbtn block')
     const t = thread(r.id)
     if (t?.order) return goBtn('查看模拟合同', 'contract/' + t.order, 'redbtn block')
-    return `<div class="dual dealentry">${r.source.isPermTalk === '1' ? goBtn(icon('message', 17) + ' 询价磋商', 'chat/' + r.id, 'softbtn') : ''}${button('确认下单', 'checkout', r.id, 'redbtn')}</div>${goBtn(icon('spark', 17) + ' 计算到厂价', 'assistant/' + r.id, 'assistlink')}`
+    return button('按挂牌价摘牌','checkout',r.id,'redbtn block')+goBtn(icon('spark',17)+' 计算到厂价','assistant/'+r.id,'assistlink')
   }
   const links = (items) =>
     `<section class="paper menulist">${items.map((x) => submenu(...x)).join('')}</section>`
@@ -113,16 +118,17 @@ window.Desk = (() => {
      .map(([k, t, n]) => goBtn(`<b>${n}</b>${t}`, k))
      .join('')}</div></section>
    ${pending.length ? block('下一步', orderCard(pending[0])) : first ? block('继续磋商', threadCard(first)) : promo()}
-   ${block('采购与履约', `<div class="workflow">${pocket('map', 'map', '地图找煤', '矿点与线路')}${pocket('assistant', 'spark', '到厂比价', '煤价加运费')}${pocket('message', 'message', '交易磋商', '沟通与还价')}${pocket('contracts', 'doc', '订单合同', '签署与验收')}</div>`)}
+   <section class="paper menulist">${button(icon('services',22)+'<b>进入交易演练</b><span>示例挂牌与签约</span>'+icon('right',17),'scene','practice','subitem')}</section>
+   ${block('采购与履约', `<div class="workflow">${pocket('map', 'map', '地图找煤', '矿点与线路')}${pocket('assistant', 'spark', '到厂比价', '煤价加运费')}${pocket('message', 'message', '邀约磋商', '沟通与还价')}${pocket('contracts', 'doc', '订单合同', '签署与验收')}</div>`)}
    ${links([
      ['doc', '合同范本', 'template', '煤炭现货买卖'],
      ['history', '中长期交易', 'long'],
-     ['truck', '公路运力', 'transport'],
+     ['truck', '运力交易', 'transport'],
      ['chart', '煤化工交易', 'chem'],
      ['bell', '盯价提醒', 'watch', state.watches.length + ' 条'],
    ])}
    ${officialGroup([
-     ['平台规则', 'rules'],
+     ['平台法规', 'rules'],
      ['风险提示', 'risk'],
      ['常见问题', 'faq'],
    ])}${foot()}`
@@ -194,13 +200,13 @@ window.Desk = (() => {
     )
   }
   function messages() {
-    const r = rows.find(eligible)
+    const r = market.practice.rows.find(r => r.id === 'DEMO-004' && eligible(r))
     return (
       block(
-        '交易磋商',
+        '邀约磋商',
         state.threads.map(threadCard).join('') ||
           (r
-            ? `<div class="spread"><b>${esc(r.mine)}</b><small>销售挂牌</small></div>${warn(r.coal + ' · Q' + r.q + ' · ' + money(r.price) + '/吨，可发消息或商议价格。')}${goBtn('发起磋商', 'chat/' + r.id, 'softbtn')}`
+            ? `<div class="spread"><b>${esc(r.mine)}</b><small>模拟供方</small></div>${warn(r.coal + ' · Q' + r.q + ' · ' + money(r.price) + '/吨，可发消息或商议价格。')}${goBtn('发起邀约演练', 'chat/' + r.id, 'softbtn')}`
             : warn('暂无进行中的销售挂牌')),
         moreLink('找煤源', 'trade'),
       ) +
@@ -243,6 +249,8 @@ window.Desk = (() => {
     const r = rowBy(arg),
       t = thread(arg)
     if (!r) return empty('场次未找到')
+    if(!r.official && (r.mode!=='挂牌'||r.source?.isPermTalk!=='1'))return empty('此煤源不支持邀约演练')
+    if (r.official) return empty('官网快照仅供查询',button('进入交易演练','scene','practice','redbtn'))
     const mode = t?.order
       ? '已生成订单'
       : !eligible(r)
@@ -251,13 +259,13 @@ window.Desk = (() => {
           ? '等待供方确认'
           : t?.revision
             ? '供方已报价'
-            : '销售挂牌'
+            : '邀约参考价'
     return (
       block(
         esc(r.firm),
         `<div class="spread"><b>${esc(r.mine)} · Q${r.q}</b>${goBtn('详情' + icon('right', 14), 'detail/' + arg, 'mini')}</div>
     <div class="terms"><div><small>${mode} · 元/吨</small><strong>${num(t?.price ?? r.price, 2)}</strong></div><div><small>${t?.revision ? '商议数量' : '意向数量'} · 吨</small><strong>${num(t?.revision ? t.quantity : Assistant.quantity(r))}</strong></div></div>
-    ${seller ? '' : Assistant.delivered(arg, t?.price ?? r.price)}
+    ${warn('独立邀约演练。以示例煤源为参考，双方协商后签约，原挂牌价不变。')}${seller ? '' : Assistant.delivered(arg, t?.price ?? r.price)}
     <div class="switchline">${[
       ['auto', '自动回复'],
       ['buyer', '扮演买方'],
@@ -276,7 +284,7 @@ window.Desk = (() => {
         : !eligible(r)
           ? warn('该挂牌已结束。')
           : `<form id="talk"><input name="text" maxlength="240" placeholder="${seller ? '供方' : '买方'}发言，请勿填写私人信息" required autocomplete="off"><button class="mini">发送</button></form>
-    <div class="dual">${button(seller ? '供方报价' : '发起议价', 'offer', arg, 'softbtn')}${seller ? button('切换买方', 'actor', 'buyer', 'redbtn') : t?.pending ? button('切换供方回复', 'actor', 'seller', 'redbtn') : button('确认下单', 'checkout', arg, 'redbtn')}</div>`
+    <div class="dual">${button(seller ? '供方报价' : '发起议价', 'offer', arg, 'softbtn')}${seller ? button('切换买方', 'actor', 'buyer', 'redbtn') : t?.pending ? button('切换供方回复', 'actor', 'seller', 'redbtn') : t?.revision?button('确认下单', 'checkout', arg, 'redbtn'):button('切换供方', 'actor', 'seller', 'redbtn')}</div>`
     }</section>`
     )
   }
@@ -284,15 +292,18 @@ window.Desk = (() => {
   function quoteForm(id, order = false, draft = null) {
     const r = rowBy(id),
       t = thread(id)
-    if (!eligible(r)) return pop('该场次当前不可下单')
+    if (r?.official || !eligible(r)) return pop('该场次当前不可下单')
     if (t?.order) return go('contract/' + t.order)
-    if (order && t?.pending) return pop('等待供方回复')
-    const unit = draft?.price ?? t?.price ?? r.price
-    const qty = draft?.quantity ?? (t?.revision ? t.quantity : Assistant.quantity(r))
+    const invitation=draft?.invitation??(page==='chat')
+    if(!order&&!invitation)return pop('请先进入邀约演练')
+    if(order&&invitation&&!t?.revision)return pop('请先发起议价，确认双方条件')
+    if (order && invitation && t?.pending) return pop('等待供方回复')
+    const unit = invitation?(draft?.price ?? t?.price ?? r.price):r.price
+    const qty = draft?.quantity ?? (invitation && t?.revision ? t.quantity : Assistant.quantity(r))
     const min = r.source.isWholeOrder === '1' ? r.tons : r.source.minTrdVol
-    const revision = draft?.revision ?? t?.revision ?? 0
+    const revision = invitation?(draft?.revision ?? t?.revision ?? 0):0
     modal(
-      order ? '确认模拟订单' : seller ? '供方报价' : '发起议价',
+      order ? (invitation?'确认邀约订单':'确认模拟摘牌') : seller ? '供方报价' : '发起议价',
       `<form class="fields" id="quoteForm"><h3>${esc(r.mine)} · ${esc(r.coal)}</h3>
      ${warn('挂牌价 ' + money(r.price) + '/吨 · 最低 ' + num(min) + ' 吨 · ' + r.trade)}
      <div class="dual"><label>${order ? '确认单价' : '商议单价'}（元/吨）<input type="number" step="0.01" inputmode="decimal" name="price" required min="0.01" max="${r.price}" value="${unit}" ${order ? 'readonly' : ''}></label>
@@ -309,7 +320,7 @@ window.Desk = (() => {
     form.onsubmit = (e) => {
       e.preventDefault()
       const draft = {
-        id,
+        id, invitation,
         price: +form.elements.price.value,
         quantity: +form.elements.quantity.value,
         revision,
@@ -359,7 +370,7 @@ window.Desk = (() => {
         '我的订单与合同',
         state.orders.filter(matches).map(orderCard).join('') ||
           (key ? warn('当前没有这个阶段的合同。') : '') ||
-          `${warn('在进行中的销售挂牌下单，核对后自动生成合同。')}${goBtn('选购煤源', 'trade', 'softbtn')}`,
+          `${warn('按挂牌价摘牌或协商邀约条件，核对后生成模拟合同。')}${goBtn('选购煤源', 'trade', 'softbtn')}`,
         moreLink('查看范本', 'template'),
       ) +
       links([
@@ -434,7 +445,7 @@ window.Desk = (() => {
     const label = o ? o.status : '空白范本'
     return `${o ? block('履约进度', `<div class="journey">${steps.map(([key, title]) => `<span class="${o[key] ? 'done' : next?.[0] === key ? 'now' : ''}"><i>${o[key] ? icon('check', 14) : ''}</i>${title}</span>`).join('')}</div>${next ? cta(verified() ? next[2] : '认证后继续', 'step', o.no) : warn('本次模拟交收已完成。')}`, `<em>${label}</em>`) : ''}
    <article class="paper document"><div class="spread"><small>${o?.no || '蒙煤 · 现货交易'}</small><em>仅供演示</em></div><h2>煤炭买卖合同</h2>
-   <p class="caption">${o ? bj(o.at) + '　关联挂牌 ' + esc(o.id) : '现货合同范本 · 双方'}</p>
+   <p class="caption">${o ? bj(o.at) + '　'+esc(o.mode)+' · ' + esc(o.id) : '现货合同范本 · 双方'}</p>
    ${o ? pair('货款合计', money(o.total)) + pair('含运费', '否 · 买方自理') : ''}
    ${terms(o)
      .map(([a, b]) => `<h4>${a}</h4><p>${esc(b)}</p>`)
@@ -508,7 +519,7 @@ window.Desk = (() => {
           const draft = pendingOrder
           pendingOrder = null
           if (draft) {
-            go('detail/' + draft.id)
+            go((draft.invitation?'chat/':'detail/') + draft.id)
             quoteForm(draft.id, true, draft)
           } else if (arg) go('contract/' + arg)
           else go('services')
@@ -520,7 +531,7 @@ window.Desk = (() => {
       box.scrollTop = box.scrollHeight
       by('talk').onsubmit = (e) => {
         e.preventDefault()
-        change('chat', { id: arg, text: e.target.elements.text.value, manual, asSeller: seller })
+        change('chat', { invitation:true,id: arg, text: e.target.elements.text.value, manual, asSeller: seller })
       }
     }
     return true
@@ -564,6 +575,7 @@ window.Desk = (() => {
     badge,
     detail,
     clearLocal,
+    refreshRows,
     promo,
     eligible,
     block,

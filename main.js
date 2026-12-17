@@ -32,7 +32,7 @@ const out = (text, url, c = '') =>
 const pageTitles = {
   home: '首页',
   assistant: '智能采购助手',
-  chat: '交易磋商',
+  chat: '邀约磋商',
   proof: '企业认证',
   privacy: '隐私与授权',
   contracts: '订单与合同',
@@ -45,10 +45,10 @@ const pageTitles = {
   services: '业务中心',
   me: '我的',
   detail: '交易详情',
-  news: '能源资讯',
-  index: '价格指数',
+  news: '新闻中心',
+  index:'指数与行情',capacity:'产能置换',rules:'平台法规',lot:'场次详情',article:'正文',zone:'交易专区',
   long: '中长期交易',
-  transport: '公路运力',
+  transport: '运力交易',
   chem: '煤化工交易',
   favorites: '我的关注',
   recent: '最近浏览',
@@ -60,7 +60,7 @@ const pageTitles = {
   finance: '金融服务',
 }
 const pages = ['home', 'trade', 'services', 'message', 'me']
-let market,
+let market, portal,
   rows = [],
   feed,
   geo,
@@ -75,12 +75,35 @@ let fav = read('fav', []),
   recent = read('recent', []),
   records = read('records', []),
   mapChoice = 'all',
-  newsTab = '全部',
   newsN = 20,
   series = 0,
   period = 26,
   frontNews = '交易预告'
-const rowBy = (id) => rows.find((r) => r.id === id)
+let practicing = false
+const rowBy = (id) => rows.find((r) => r.id === id) ||
+  market.rows.find(r => r.id === id) || market.practice.rows.find(r => r.id === id) ||
+  Desk.state?.extra.find(r => r.id === id)
+function setScene(usePractice) {
+  if(portal.sample) usePractice=true
+  if (practicing === usePractice) return
+  practicing = usePractice
+  direction = '销售'
+  tradeMode = '挂牌'
+  keyword = ''
+  filter = {}
+  order = '推荐'
+  shown = 16
+  mapChoice = 'all'
+  Desk.refreshRows()
+  Assistant.resetScene()
+}
+function chooseScene() {
+  if(portal.sample) return modal('交易演练', '<p>公开源码包使用示例场次。官网原文和交易数据只在授权演示环境提供。</p>'+goBtn('进入演练','trade','redbtn block'))
+  modal('行情与演练', `<div class="sceneOptions">
+    <button type="button" data-act="scene" data-id="official"><b>官网快照 ${practicing ? '' : ' · 当前'}</b><p>内蒙古煤炭交易中心 · ${market.snapshot} 采集<br>查看 ${market.rows.length} 条公开场次、历史行情及运费试算。</p></button>
+    <button type="button" data-act="scene" data-id="practice"><b>交易演练 ${practicing ? ' · 当前' : ''}</b><p>使用示例煤源，可模拟买卖磋商、下单、签约及交收。不会提交至交易中心。</p></button>
+  </div>${goBtn('数据来源与说明','about','assistlink')}`)
+}
 const when = (s) => (s ? Date.parse(s.replace(' ', 'T') + '+08:00') : NaN)
 const bj = (ms = Date.now()) => new Date(ms + 28800000).toISOString().slice(0, 16).replace('T', ' ')
 const activeLabels = ['挂牌中', '交易中', '待开始']
@@ -125,6 +148,11 @@ by('sheet').addEventListener('click', (e) => {
     closeModal()
 })
 const actions = {
+  chooseScene,
+  scene: id => {
+    setScene(id === 'practice')
+    go('trade')
+  },
   go: (id) => go(id),
   close: closeModal,
   back: () => (history.state?.depth ? history.back() : go('home')),
@@ -197,7 +225,7 @@ function bar() {
     'square bell',
     'aria-label="消息中心"',
   )
-  const flag = '<span class="demo">模拟数据</span>'
+  const flag = button((practicing ? '交易演练' : '官网快照') + icon('down', 12), 'chooseScene', '', 'demo')
   by('head').innerHTML =
     `<div class="headerwrap">${goBtn(logo, 'home', 'logolink')}${flag}<nav class="topnav">${nav}</nav>${bell}</div>` +
     (page === 'home'
@@ -220,6 +248,10 @@ function render(top = true) {
   ;[page, arg = ''] = here.split('/')
   if (!Object.hasOwn(pageTitles, page)) page = 'home'
   by('notice').className = ''
+  if (arg && ['detail','assistant','chat','map'].includes(page)) {
+    const lot = rowBy(arg)
+    if (lot) setScene(!lot.official)
+  }
   Desk.enter()
   document.body.dataset.page = page
   bar()
@@ -262,7 +294,7 @@ function render(top = true) {
         amap: CoalMap.amap(r),
       })
     } else c.innerHTML = empty('未收录该场次', goBtn('返回交易大厅', 'trade', 'redbtn'))
-  } else if (!Desk.render(c) && !Assistant.render(c)) renderServices(c)
+  } else if (!Portal.view(c) && !Desk.render(c) && !Assistant.render(c)) renderServices(c)
   if (top) window.scrollTo(0, 0)
   updateTimers()
 }
@@ -302,9 +334,10 @@ async function start() {
       if (!r.ok) throw Error('未加载' + name)
       return r.json()
     }
-    ;[market, feed, geo, aliases, routes] = await Promise.all(
-      ['market', 'feed', 'geo', 'aliases', 'routes'].map(load),
+    ;[market, feed, geo, aliases, routes, portal] = await Promise.all(
+      ['market', 'feed', 'geo', 'aliases', 'routes','portal'].map(load),
     )
+    if(portal.sample) practicing=true
     await Desk.init()
     CoalMap.init({
       geo,
@@ -321,7 +354,7 @@ async function start() {
       },
       notify: pop,
     })
-    Object.assign(actions, marketActs, serviceActs, Desk.actions, Assistant.actions)
+    Object.assign(actions, marketActs, serviceActs, Portal.actions, Desk.actions, Assistant.actions)
     render()
     setInterval(updateTimers, 1000)
   } catch (err) {

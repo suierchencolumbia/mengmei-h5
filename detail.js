@@ -131,7 +131,7 @@
           ['结算方式', { 0: '线上结算', 1: '线下结算' }[s.settlMode]],
           ['支付方式', String(s.payMode) === '0' ? '仅现金' : ''],
           ['摘牌人限制', { 0: '白名单', 1: '定向交易商', 2: '全体交易商' }[s.cancPrsnLimit] || r.scope],
-          ['支持洽谈', yesNo(s.isPermTalk)],
+          ['成交条件', '按挂牌条件摘牌'],
         ]
       : [
           filled(s.enrlStartDateTime) && ['报名开始', s.enrlStartDateTime],
@@ -150,7 +150,7 @@
     return card(
       '交易信息',
       grid([
-        ['交易编号', r.batch || r.id],
+        [r.batch && !listed ? '申请编号' : '交易编号', r.batch || r.id],
         r.batch && ['场次 ID', r.id],
         ['交易方向', r.dir],
         ['交易方式', r.mode],
@@ -189,7 +189,7 @@
     const unit = s.mercUnit || '吨'
     const tons = (v) => withUnit(show(v), unit)
     const state = typeof ctx.status === 'function' ? ctx.status(r) : r.status
-    const ended = /已结束|已摘牌|已关闭|已过期|已撤|历史/.test(state)
+    const ended = /已结束|已摘牌|已关闭|已到期|已过期|已撤|历史/.test(state)
     const title =
       [r.coal || s.mercName, r.kind || r.brand || s.trdTargetName]
         .filter((v, i, a) => v && a.indexOf(v) === i)
@@ -201,14 +201,14 @@
       '费率信息',
       fees.length
         ? grid(fees.map((it) => [it.label, String(it.value).replace(/^\d{4,}/, (n) => show(n))]))
-        : '<p class="dt-sub">此示例未设置费率。</p>',
+        : r.official ? '<p class="dt-sub">本次未收录费率，请以官网详情为准。</p>' : '<p class="dt-sub">此示例未设置费率。</p>',
     )
     const amount = show(r.price, 2)
     const note =
       r.mode === '竞价'
         ? '起始价不代表成交价'
         : r.mode === '询价'
-          ? '询价演练限报一次'
+          ? (r.official ? '回应价格上限不代表成交价' : '询价演练限报一次')
           : { 0: '一口价', 1: '暂定价' }[s.pricType] || ''
     return `<div class="dt-page">
       <section class="dt-box dt-hero">
@@ -227,14 +227,18 @@
         ${note ? `<p class="dt-note">${esc(note)}</p>` : ''}
         <div class="dt-time"><span>${esc(r.mode)}开始</span><time>${esc(r.start || '—')}</time>
           <span>${esc(r.mode)}结束</span><time>${esc(r.end || '—')}</time></div>
-        ${window.Desk.detail(r)}<div class="dt-ctas"><button class="dt-try" type="button" data-act="tryTrade" data-id="${esc(r.id)}">${esc(r.mode)}演练</button>
+        ${Portal.rule(r.mode,true)}${window.Desk.detail(r)}
+        ${r.official ? `<p class="dt-caution">官网快照 · ${esc(market.snapshot)} 采集，非实时</p>
+        <div class="dt-ctas">${sourceLink(r.url, r.url.includes(r.id) ? '查看官网详情' : '查看官网栏目', 'dt-origin')}
+        <button type="button" class="dt-try" data-act="scene" data-id="practice">进入交易演练</button></div>
+        <p class="dt-caution">演练使用独立示例煤源，不会向本场次下单。</p>` : `<div class="dt-ctas"><button class="dt-try" type="button" data-act="tryTrade" data-id="${esc(r.id)}">${r.mode==='挂牌'?'摘牌':esc(r.mode)}演练</button>
           ${sourceLink(r.url, '官网栏目', 'dt-origin')}</div>
-        <p class="dt-caution">演练仅保存在本机，不会提交真实交易。</p>
+        <p class="dt-caution">演练不会提交真实交易。</p>`}
       </section>
       ${route(r, ctx)}
       <div class="dt-stack">${quality(r)}${trade(r, d, s, tons)}</div>
       <div class="dt-stack">${feeCard}${settlement(r, d, s)}</div>
-      <p class="dt-foot">以上时间均为北京时间。缺失字段以「—」表示。<br>本地虚构场次，不代表实际矿方报价。</p>
+      <p class="dt-foot">以上时间均为北京时间。缺失字段以「—」表示。<br>${r.official ? '采集后状态可能变化，请以交易中心官网为准。' : '本地虚构场次，不代表实际矿方报价。'}</p>
     </div>`
   }
 })()

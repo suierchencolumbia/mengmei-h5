@@ -370,7 +370,7 @@
           priority(a, b),
       )
       q('.cm-found').innerHTML =
-        `<b>${out.length} 个矿点 · ${rs.length} 条场次</b>${vm.selected.length ? '<button data-cm="all">显示全部 ×</button>' : `<small>${rs.some((r) => !live(r)) ? '含历史示例' : '模拟报价'}</small>`}`
+        `<b>${out.length} 个矿点 · ${rs.length} 条场次</b>${vm.selected.length ? '<button data-cm="all">显示全部 ×</button>' : `<small>${rs.some(r=>r.official) ? (rs.some(r=>!live(r)) ? '快照含历史场次' : '官网快照') : '模拟报价'}</small>`}`
       q('.cm-cards').innerHTML = rs.length
         ? rs
             .slice(0, vm.limit)

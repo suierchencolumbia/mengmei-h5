@@ -19,6 +19,10 @@ export function initial(role = 'reader') {
 }
 // Maintain the fixture dates relative to the day this demonstration started.
 export function catalog(data, day) {
+  if (data.official || data.practice) {
+    data.practice = catalog(data.practice, day)
+    return data
+  }
   const delta = Date.parse(day) - Date.parse(data.snapshot.slice(0, 10))
   check(Number.isFinite(delta), '无效的演示日期')
   const move = (s) =>
@@ -44,6 +48,7 @@ export function scan(state, rows, now) {
     for (const r of rows) {
       if (
         !open(r, now) ||
+        (!r.id.startsWith('TEST-') && Boolean(r.official) !== w.official) ||
         r.coal !== w.coal ||
         Number(r.q) < w.heat ||
         !(r.price > 0 && r.price <= w.max) ||
@@ -55,7 +60,7 @@ export function scan(state, rows, now) {
         id: r.id,
         at: now,
         watch: w.id,
-        title: r.mine + ' · ' + r.price + ' 元/吨',
+        title: (r.official ? '官网快照 · ' : '模拟 · ') + r.mine + ' · ' + r.price + ' 元/吨',
         summary: r.coal + ' Q' + r.q + '，符合 ' + w.max + ' 元/吨以内的订阅',
         read: false,
       })
@@ -108,7 +113,7 @@ export function apply(state, body, rows, now = Date.now(), expires = Infinity) {
     )
     state.watches = state.watches.filter((w) => w.until > now)
     check(
-      !state.watches.some((w) => w.coal === coal && w.heat === heat && w.max === max && w.days === days),
+      !state.watches.some((w) => w.coal === coal && w.heat === heat && w.max === max && w.days === days && w.official === (body.official === true)),
       '已订阅相同条件',
     )
     check(state.watches.length < 12, '最多同时保留 12 条提醒')
@@ -119,6 +124,7 @@ export function apply(state, body, rows, now = Date.now(), expires = Infinity) {
       days,
       id: uid(),
       until: Math.min(expires, now + days * 86400000),
+      official: body.official === true,
       seen: [],
     })
     return
@@ -160,8 +166,10 @@ export function apply(state, body, rows, now = Date.now(), expires = Infinity) {
     o[action] = now
     return
   }
-  check(row && open(row, now), '仅支持进行中的销售挂牌')
+  check(row && !row.official && open(row, now), '仅支持进行中的销售挂牌')
   check(['chat', 'offer', 'order'].includes(action))
+  const invitation=body.invitation===true
+  if(action!=='order'||invitation)check(invitation&&row.source.isPermTalk==='1','只有独立邀约支持协商')
   let t = state.threads.find((x) => x.id === id)
   if (!t) {
     t = { id, messages: [], price: row.price, quantity: row.tons, revision: 0 }
@@ -223,17 +231,16 @@ export function apply(state, body, rows, now = Date.now(), expires = Infinity) {
       }
     } else {
       verified()
-      check(!t.pending, '等待供方确认报价')
+      if(invitation)check(t.revision>0 && !t.pending,'等待供方确认报价')
       check(
         body.confirm === true &&
-          price === t.price &&
-          body.revision === t.revision &&
-          (!t.revision || t.quantity === quantity),
+          (invitation ? price===t.price && body.revision===t.revision && quantity===t.quantity :
+            price===row.price && body.revision===0),
         '条件有变化，请重新核对',
       )
       const no = 'MM-' + stamp(now).slice(0, 10).replaceAll('-', '') + '-' + uid()
       const o = {
-        id,
+        mode:invitation?'邀约':'挂牌',id,
         no,
         at: now,
         price,

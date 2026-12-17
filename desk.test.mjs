@@ -41,15 +41,17 @@ for (const path of ['intent', 'route'])
 
 const id = 'DEMO-004',
   company = '蒙原热力（示例）'
-const bid = { id, price: 348, quantity: 500, manual: true }
-const order = { id, price: 350.05, quantity: 500, revision: 2, confirm: true }
-await post('chat', { id, text: '13800000000' }, 400)
-await post('chat', { id, text: '请确认煤质' })
+const bid = { invitation:true,id, price: 348, quantity: 500, manual: true }
+const order = { invitation:true,id, price: 350.05, quantity: 500, revision: 2, confirm: true }
+await post('chat', { invitation:true,id, text: '13800000000' }, 400)
+await post('chat', { invitation:true,id, text: '请确认煤质' })
 assert.equal(state.threads[0].messages.length, 2)
 await post('offer', { ...bid, version: 0 }, 409)
 await post('offer', { ...bid, quantity: 99 }, 400)
 await post('offer', { ...bid, price: 348.012 }, 400)
 await post('offer', { ...bid, id: 'DEMO-008' }, 400)
+await post('offer',{...bid,invitation:false},400)
+await post('chat',{id,text:'可否降价'},400)
 await post('offer', bid)
 assert.equal(state.threads[0].pending, true)
 await post('order', order, 400)
@@ -63,7 +65,9 @@ await post('order', { ...order, revision: 1 }, 400)
 await post('order', { ...order, price: 348 }, 400)
 await post('order', { ...order, quantity: 600 }, 400)
 await post('order', { ...order, confirm: false }, 400)
+await post('order',{...order,revision:0,invitation:false},400)
 await post('order', order)
+assert.equal(state.orders[0].mode,'邀约')
 assert.equal(state.orders[0].total, 175025)
 await post('order', order, 400)
 const stage = { id: state.orders[0].no, confirm: true }
@@ -106,7 +110,35 @@ assert.equal(state.company, '')
 for (const k of ['orders', 'threads', 'extra', 'notices', 'watches']) assert.deepEqual(state[k], [])
 
 const now = Date.parse('2027-02-28T02:00:00+08:00')
-const { rows } = catalog(JSON.parse(env.ASSETS['/market.json']), '2027-02-28')
+const loaded=JSON.parse(env.ASSETS['/market.json'])
+const original=loaded.practice?loaded:{rows:[],practice:loaded}
+const shifted = catalog(structuredClone(original), '2027-02-28')
+assert.deepEqual(shifted.rows, original.rows)
+assert.equal(shifted.snapshot, original.snapshot)
+assert.equal(shifted.practice.snapshot.slice(0,10), '2027-02-28')
+assert.ok(shifted.rows.every(r => r.official && r.url.startsWith('https://nmgctc.com.cn/')))
+if(shifted.rows.length){
+const primary = shifted.rows.find(r => r.status === '挂牌中')
+await post('verify', { company, consent:true })
+await post('order', {id:primary.id,price:primary.price,quantity:primary.tons,revision:0,confirm:true},400)
+await post('chat', {id:primary.id,text:'请核对价格'},400)
+assert.equal(state.orders.length, 0)
+const onlySource = initial()
+apply(onlySource, {action:'watch',...w,heat:4000,official:true},shifted.rows,now)
+scan(onlySource,[primary,...shifted.practice.rows],Date.parse(primary.start.replace(' ','T')+'+08:00')+60000)
+assert.deepEqual(onlySource.watches[0].seen,[primary.id])
+}
+const { rows } = shifted.practice
+const fixed=initial()
+const lot=rows.find(x=>x.id===id)
+apply(fixed,{action:'verify',company,consent:true},rows,now)
+const take={action:'order',id,price:lot.price,quantity:500,revision:0,confirm:true}
+assert.throws(()=>apply(fixed,{...take,price:348},rows,now))
+assert.throws(()=>apply(fixed,{...take,invitation:true},rows,now))
+assert.throws(()=>apply(fixed,{...bid,action:'offer'},[{...lot,source:{...lot.source,isPermTalk:'0'}}],now))
+apply(fixed,take,rows,now)
+assert.equal(fixed.orders[0].mode,'挂牌')
+assert.equal(fixed.orders[0].price,lot.price)
 const demo = initial()
 apply(demo, { ...bid, manual: false, action: 'offer' }, rows, now)
 assert.equal(demo.threads[0].price, 349.46)

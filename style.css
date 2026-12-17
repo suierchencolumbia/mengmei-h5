@@ -1244,3 +1244,10 @@ body[data-page='home'] .headerwrap {
   font-size: 16px;
   font-weight: 600;
 }
+
+.headerwrap .demo {display:inline-flex;align-items:center;gap:2px;min-height:25px;font-weight:500}
+.sceneOptions {display:grid;gap:12px}
+.sceneOptions button {background:#fff8f4;border:1px solid #f6e0d6;border-radius:12px;padding:16px;text-align:left;color:#a22a1b}
+.sceneOptions p {font-size:13px;color:#535969;line-height:1.8;margin-top:5px}
+.snapline {display:flex;align-items:center;justify-content:space-between;gap:4px;padding:9px 12px;font-size:12px;color:#784428;background:#fff6e9;border-radius:9px;margin:0 0 8px}
+.snapline button {font-size:12px;color:#ac321e;font-weight:600;white-space:nowrap}

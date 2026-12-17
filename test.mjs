@@ -25,6 +25,7 @@ const root = await query('/')
 assert.match(await root.text(), /本地体验码/)
 for (const path of [
   '/market.json',
+  '/portal.json','/portal.js','/portal.css',
   '/geo.json',
   '/feed.json',
   '/routes.json',
@@ -44,7 +45,21 @@ for (const attr of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Max-Age=604800'])
   assert.ok(set.includes(attr))
 cookie = set.split(';')[0]
 assert.equal((await query('/api/session')).status, 200)
-const rows = (await (await query('/market.json')).json()).rows
+const data = await (await query('/market.json')).json()
+const rows=data.rows.length?data.rows:data.practice.rows
+const portal=await (await query('/portal.json')).json()
+const ids=[...portal.docs.map(d=>d.id),...portal.long.flows]
+assert.equal(new Set(ids).size,ids.length)
+for(const id of ids){
+  assert.match(id,/^\d{1,21}$/)
+  const a=await query('/article-'+id+'.json')
+  assert.equal(a.status,200)
+  assert.ok((await a.json()).length)
+}
+assert.ok(portal.lots.every(x=>x.price>=0&&x.tons>0))
+assert.equal(new Set(portal.lots.map(d=>d.id)).size,portal.lots.length)
+assert.ok(portal.docs.some(d=>d.group==='notice'))
+assert.equal((await query('/article-999999.json')).status,404)
 assert.ok(rows.length >= 8)
 const feeds = (await (await query('/feed.json')).json()).indices
 assert.equal(feeds.length, 8)
@@ -57,6 +72,7 @@ assert.match(await (await query('/')).text(), /main.js/)
 assert.equal((await query('/worker/index.js')).status, 404)
 assert.equal((await query('/api/logout', {})).status, 200)
 assert.equal((await query('/market.json')).status, 401)
+assert.equal((await query('/article-'+ids[0]+'.json')).status,401)
 for (let i = 0; i < 10; i++)
   assert.equal((await query('/api/login', { code: '000000000000' })).status, 401)
 assert.equal((await query('/api/login', { code: '000000000000' })).status, 429)

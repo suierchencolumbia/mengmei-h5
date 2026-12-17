@@ -46,7 +46,8 @@ function jewel(k) {
     cost: `<rect x="8" y="8" width="41" height="46" rx="9" ${y}/><rect x="17" y="14" width="39" height="42" rx="8" ${r}/><rect fill="#fff" x="23" y="21" width="27" height="8" rx="2"/><path ${s} d="M25 37h3m8 0h2m9 0v9m-22 0h3m8 0h2"/>`,
     transport: `<rect x="6" y="10" width="36" height="34" rx="6" ${r}/><path ${y} d="M42 18h9l10 14v13H42Z"/><path fill="#fff" d="M46 23h4l6 9H46Z"/><path ${s} d="M5 25h18M5 33h11"/><circle cx="18" cy="46" r="8" ${y}/><circle cx="49" cy="46" r="8" ${r}/><path ${s} d="M18 46h.1m31 0h.1"/>`,
     index: `<rect x="7" y="13" width="43" height="40" rx="9" transform="rotate(-10 28 33)" ${y}/><rect x="15" y="9" width="41" height="46" rx="9" ${r}/><path ${s} d="M25 43V33m10 10V20m10 23V27"/>`,
-    long: `<path ${y} d="M13 5h26l11 12v32H13Z"/><rect x="8" y="13" width="36" height="42" rx="6" ${r}/><path ${s} d="M17 24h16m-16 9h10m-10 9h8"/><path ${y} d="m33 42 18-23q4-5 8 0l1 3-20 25-10 4Z"/>`,
+    capacity: `<path ${y} d="M7 20 29 8v10L45 8v40H7Z"/><rect x="12" y="23" width="45" height="31" rx="7" ${r}/><path ${s} d="M23 33h23l-6-6m6 16H23l6 6"/>`,
+    rules: `<path ${y} d="M13 5h26l11 12v32H13Z"/><rect x="8" y="13" width="36" height="42" rx="6" ${r}/><path ${s} d="M17 24h16m-16 9h10m-10 9h8"/><path ${y} d="m33 42 18-23q4-5 8 0l1 3-20 25-10 4Z"/>`,
     news: `<rect x="14" y="6" rx="5" width="42" height="43" ${y}/><path ${r} d="M6 16q0-4 5-4h31q5 0 5 5v30h10v-9h3v9q0 8-8 8H15q-9 0-9-9Z"/><path ${s} d="M16 24h21M16 33h21M16 42h10"/>`,
     chem: `<path ${r} d="M18 7h24v5h-4v13l16 23q3 7-5 7H10q-7-1-4-7l16-23V12h-4Z"/><path fill="#fff" d="M27 12h6v16l6 8H21l6-8Z"/><circle cx="48" cy="25" r="6" ${y}/><circle cx="56" cy="10" r="4" ${y}/><circle cx="23" cy="45" r="3" fill="white"/>`,
   }

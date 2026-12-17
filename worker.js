@@ -198,17 +198,21 @@ async function dispatch(req, env) {
     ).first()
     if (!current) return reply({ error: '登录已过期' }, 401)
     const data = catalog(JSON.parse(env.ASSETS['/market.json']), current.demo_day)
+    if(!data.official&&!data.practice){
+      data.practice={snapshot:data.snapshot,rows:data.rows}
+      data.rows=[]
+    }
     if (path === '/market.json') return reply(data)
     const state = JSON.parse(current.desk)
     if (!get) {
       if (body.version !== current.revision) return reply({ error: '当前记录已更新，请刷新后重试' }, 409)
       try {
-        apply(state, body, [...state.extra, ...data.rows], Date.now(), current.expires * 1000)
+        apply(state, body, [...state.extra, ...data.practice.rows], Date.now(), current.expires * 1000)
       } catch (e) {
         return reply({ error: e instanceof TypeError ? '请核对输入内容' : e.message }, 400)
       }
     }
-    if (scan(state, [...state.extra, ...data.rows], Date.now()) || !get) {
+    if (scan(state, [...state.extra, ...data.rows, ...data.practice.rows], Date.now()) || !get) {
       state.version = current.revision + 1
       const result = await db(
         'UPDATE entry_sessions SET desk=?,revision=? WHERE digest=? AND revision=? RETURNING revision',

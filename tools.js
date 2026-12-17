@@ -1,8 +1,12 @@
 function practice(r) {
+  if(!r || r.official) return pop('官网场次仅供查询')
+  const prior=()=>records.filter(t=>t.id===r.id).length
+  const limit=r.mode==='询价'?1:r.mode==='竞价'?Number(r.detail?.quoteTims||0):0
+  if(r.mode==='竞价'&&limit>0&&prior()>=limit)return pop('已达本场报价次数上限')
   const locked = r.mode === '挂牌',
     whole = locked ? r.source.isWholeOrder === '1' : r.detail.isWholeBar === '1'
   const floor = whole ? r.tons : +(r.source?.minTrdVol || r.detail?.respdVolMin || 1)
-  if (r.mode === '询价' && records.some((t) => t.id === r.id)) {
+  if (r.mode === '询价' && prior()) {
     modal(
       '已演练过此场询价',
       `<p>询价仅允许一次报价。本机已保存这场询价的演练记录。</p>${goBtn('查看记录', 'records', 'redbtn')}`,
@@ -11,7 +15,7 @@ function practice(r) {
   }
   modal(
     r.mode + '演练',
-    `<form id="practiceForm" class="formbox"><h3>${esc(r.mine || r.firm)} · ${esc(r.kind)}</h3><p class="soft">${liveGroup(r) === '已结束' || liveGroup(r) === '已关闭' ? '历史场次复盘。' : ''}${locked ? '按挂牌价模拟摘牌。' : r.mode === '竞价' ? '可多次练习报价，不代表实时最高价。' : '同一场询价只记录一次。'}${whole ? '按整单数量计算。' : ''}</p>
+    `<form id="practiceForm" class="formbox"><h3>${esc(r.mine || r.firm)} · ${esc(r.kind)}</h3><p class="soft">${liveGroup(r) === '已结束' || liveGroup(r) === '已关闭' ? '历史场次复盘。' : ''}${locked ? '按挂牌价模拟摘牌。' : r.mode === '竞价' ? (limit?'本场限报 '+limit+' 次。':'本场可多次模拟报价。') : '本场限报一次，保存后不能修改或撤回。'}${whole ? '按整单数量计算。' : ''}</p>
  <label>${locked ? '挂牌单价' : '模拟报价'}（元/吨）<input name="price" required type="number" min="0.01" step="0.01" value="${r.price ?? ''}" ${locked && r.price ? 'readonly' : ''}></label><label>数量（吨）<input name="tons" type="number" min="${floor}" max="${r.tons}" step="any" value="${r.tons}" ${whole ? 'readonly' : ''} required></label>
  <div id="previewSum"></div><p class="soft">不含运费和交易费用。仅保存在本机，不报名、不下单、不划款。</p><button class="redbtn block">保存模拟记录</button></form>`,
   )
@@ -23,8 +27,11 @@ function practice(r) {
   form.oninput()
   form.onsubmit = (e) => {
     e.preventDefault()
-    let bid = +form.elements.price.value,
+    if(r.mode==='询价')records=read('records',records)
+    if(limit>0 && prior()>=limit)return pop('已达本场报价次数上限')
+    let bid = locked? r.price : +form.elements.price.value,
       quantity = +form.elements.tons.value
+    if(!(bid>0) || quantity<floor || quantity>r.tons || (whole&&quantity!==r.tons))return pop('请核对价格和数量')
     if (
       r.price &&
       !locked &&
@@ -53,11 +60,11 @@ function cost() {
         .map((r) => [r.mid, null]),
     ).keys(),
   ].map((k) => entries.find((x) => x.mid === k && active(x)) || entries.find((x) => x.mid === k))
-  return `${Desk.promo()}<section class="paper prose formbox"><h2>矿点至收货地</h2>
+  return `<section class="paper menulist">${submenu("truck","运力交易","transport","按场次运费测算")}</section><section class="paper prose formbox"><h2>矿点至收货地</h2>
  <label>选取一笔参考挂牌<select id="costRow">${unique.map((r) => `<option value="${r.id}">${esc(r.mine)} · ${r.price} 元/吨 · ${status(r)}</option>`).join('')}</select></label>
  ${button(icon('pin') + '<b id="costDest"></b>' + icon('right'), 'dest', '', 'subitem')}
  <div class="rail ratestrip">${[5, 6, 7].map((i) => button(indexTabs[i] + ' ' + feed.indices[i].points.at(-1).value, 'presetCost', i)).join('')}</div>
- <small>${feed.indices[5].points.at(-1).date} 模拟运价，可手动修改。</small>
+ <small>${feed.indices[5].points.at(-1).date} 公路运价参考，可手动修改。</small>
  <div class="formgrid"><label>运价（元/吨公里）<input id="costRate" type="number" step="0.001" min="0" inputmode="decimal" placeholder="选择或输入运价"></label><label>运距（公里）<input id="costKm" type="number" min="0" inputmode="decimal" placeholder="设运输地或手填"></label>
  <label>货物单价（元/吨）<input id="costPrice" type="number" min="0" inputmode="decimal"></label><label>其他费用（元/吨）<input id="extraFee" type="number" min="0" inputmode="decimal" value="0"></label></div>
  <div id="result"></div><p class="soft">到货价 = 货物单价 + 运距 × 运价 + 其他费用。运距默认按普通公路规划，可手动填入货车实际里程。交收地和税费请单独核实。</p></section>`

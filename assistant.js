@@ -2,7 +2,7 @@
 window.Assistant = (() => {
   const { block, pair, warn, cta } = Desk
   const coals = ['动力煤', '化工煤', '炼焦煤', '褐煤', '无烟煤']
-  const comparison = '采购500吨动力煤，4200大卡以上，送到乌审旗，运价0.45元/吨公里，装卸费6元/吨'
+  const comparison = () => '采购' + (practicing ? '500' : '10000') + '吨动力煤，4200大卡以上，送到乌审旗，运价0.45元/吨公里，装卸费6元/吨'
   const watching = '未来三天，动力煤4500大卡以上，挂牌价400元/吨以内提醒我'
   const oralSample = () => page === 'watch'
     ? '帮我盯三天动力煤，四千五百大卡以上，每吨不超过四百块就提醒我。'
@@ -15,7 +15,7 @@ window.Assistant = (() => {
     days: ['提醒天数（1–7）', 1, 7, 1],
     max: ['挂牌上限（元/吨）', 1, 9999, 0.01],
   }
-  let prefs = { heat: 4200, coal: '动力煤', tons: 500, rate: 0.45, extra: 6, days: 3, max: 400 }
+  let prefs = { heat: 4200, coal: '动力煤', tons: 10000, rate: 0.45, extra: 6, days: 3, max: 400 }
   let dest = '',
     overrides = {},
     recognizer,
@@ -171,7 +171,7 @@ window.Assistant = (() => {
     const supported = !!(window.SpeechRecognition || window.webkitSpeechRecognition)
     return `<section class="paper module prompt">
    <div class="spread"><h3>${icon('spark', 21)} 用一句话${watch ? '设置提醒' : '找煤'}</h3><small>${Desk.state.ai ? 'DeepSeek' : '本地识别'}</small></div>
-   <div class="speech"><textarea id="need" maxlength="250" rows="3" placeholder="${esc(watch ? watching : comparison)}">${esc(requested)}</textarea>${button(icon('mic', 19), 'listen', '', 'mic', `id="voice" aria-label="语音输入" ${supported ? '' : 'disabled'}`)}</div>
+   <div class="speech"><textarea id="need" maxlength="250" rows="3" placeholder="${esc(watch ? watching : comparison())}">${esc(requested)}</textarea>${button(icon('mic', 19), 'listen', '', 'mic', `id="voice" aria-label="语音输入" ${supported ? '' : 'disabled'}`)}</div>
    <div class="spread">${button('填入示例', 'example', watch ? 'watch' : 'compare', 'linkbtn')}<div>${button('本地识别', 'parseNeed', '', 'mini')}${Desk.state.ai ? button('AI 解析', 'online', '', 'mini ai') : ''}</div></div>
    ${Desk.state.ai ? `<div class="model-note">${button('试试口语示例', 'oralSample', '', 'linkbtn')}<span>填入后点“AI 解析”</span></div>` : ''}
    ${!supported ? '<small>当前浏览器可使用键盘听写</small>' : ''}
@@ -215,7 +215,16 @@ window.Assistant = (() => {
       pop('请填写收货地')
       return
     }
+    const seen = new Set()
     const candidates = matches()
+      .sort((a,b)=> +(b.id===arg) - +(a.id===arg))
+      .filter(r => {
+        if (!r.official) return true
+        const key = JSON.stringify([r.mine,r.firm,r.brand,r.q,r.s,r.a,r.w,r.price,r.tons,r.trade,r.ship,r.pay,r.address])
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
       .map((r) => {
         const d = distance(r)
         const cost =
@@ -239,14 +248,14 @@ window.Assistant = (() => {
       summary = `<div class="savings"><b>${diff ? '每吨省 ' + num(diff, 2) + ' 元' : '前两家到厂价相同'}</b><p>${price > 0 ? '首选矿坑口价高 ' + num(price, 2) + ' 元/吨。' : ''}${winner.d.km < other.d.km ? '运距短 ' + num(other.d.km - winner.d.km, 1) + ' 公里。' : ''}按 ${num(prefs.tons)} 吨，与第二名相差 <strong>${num(diff * prefs.tons, 2)}</strong> 元。</p>${tip}</div>`
     }
     by('results').innerHTML =
-      `<div class="spread resTitle"><b>运至${esc(dest)}</b><small>符合条件 ${candidates.length} 笔</small></div>${summary}${
+      `<div class="spread resTitle"><b>运至${esc(dest)}</b><small>可比方案 ${candidates.length} 个</small></div>${summary}${
         candidates
           .map(
             (
               { r, d, cost },
               i,
             ) => `<section class="paper module proposal ${i === 0 && cost ? 'best' : ''}"><div class="spread"><h3>${esc(r.mine)}</h3>${cost && i === 0 ? '<em>最低到厂价</em>' : ''}</div>
-   <small>${r.coal} · Q${r.q} · 硫 ${r.s}% · 可供 ${num(r.tons)} 吨</small>
+   <small>${r.coal} · Q${r.q}${r.s ? ' · 硫 '+esc(r.s)+'%' : ''} · ${r.official ? '挂牌' : '可供'} ${num(r.tons)} 吨${r.official && r.source.cancPrsnLimit === '1' ? ' · 定向整单' : ''}</small>
    ${
      cost
        ? `<div class="landed"><strong>${num(cost / 100, 2)}</strong> 元/吨 <small>到厂合计 ¥${num((cost * prefs.tons) / 100, 2)}</small></div>
@@ -254,12 +263,12 @@ window.Assistant = (() => {
    <p class="hint">${esc(d.source)}${d.via ? ' · 经 ' + esc(d.via) : ''} · 单位为元/吨</p>`
        : warn('没有该地的预置公路路线，请查路或手填里程。')
    }
-   <div class="spread resultlinks">${button(icon('pin', 15) + ' 里程与中转', 'road', r.id, 'linkbtn')}${goBtn('详情', 'detail/' + r.id, 'mini')}${button('去磋商', 'discuss', r.id, 'mini ai')}</div></section>`,
+   <div class="spread resultlinks">${button(icon('pin', 15) + ' 里程与中转', 'road', r.id, 'linkbtn')}${goBtn('详情', 'detail/' + r.id, 'mini')}${r.official ? out('官网核对',r.url,'mini ai') : r.source?.isPermTalk==='1'?button('另发邀约', 'discuss', r.id, 'mini ai'):''}</div></section>`,
           )
           .join('') ||
         block(
           '暂无匹配挂牌',
-          warn('试试放宽热值或采购量，也可订阅新场次。') + goBtn('设置盯价', 'watch', 'softbtn'),
+          warn('请核对热值和整单数量，或试试「填入示例」。') + goBtn('设置盯价', 'watch', 'softbtn'),
         )
       }
    ${warn('按含运杂费的每吨到厂价排序，未折算热值差异。运距为普通公路参考，需核实装车口及货车限行，未计损耗等其他费用。仅供演示。')}`
@@ -330,7 +339,7 @@ window.Assistant = (() => {
         .map(
           (w) => `<div class="threadcard">
      <div class="spread"><b>${w.coal} · Q≥${w.heat}</b><em>≤ ${num(w.max, 2)} 元/吨</em></div>
-     <p>${bj(w.until)} ${w.until > Date.now() ? '到期' : '已过期'} · 已匹配 ${w.seen.length} 笔</p>
+     <p>${w.official ? '官网快照' : '交易演练'} · ${bj(w.until)} ${w.until > Date.now() ? '到期' : '已过期'} · 已匹配 ${w.seen.length} 笔</p>
      <div class="spread">${w.until > Date.now() ? button('模拟新挂牌', 'simulate', w.id, 'mini') : ''}${button('取消订阅', 'unwatch', w.id, 'linkbtn')}</div></div>`,
         )
         .join('') || warn('还没有订阅，试试上方的三天盯价示例。'),
@@ -349,7 +358,7 @@ window.Assistant = (() => {
         const r = rowBy(arg)
         prefs.coal = r.coal
         prefs.heat = +r.q
-        prefs.tons = Math.min(r.tons, prefs.tons || 500)
+        prefs.tons = r.source.isWholeOrder === '1' ? r.tons : Math.min(r.tons, prefs.tons || 500)
       }
     }
     const saved = CoalMap.dest()?.n || ''
@@ -360,7 +369,7 @@ window.Assistant = (() => {
     }
     c.innerHTML = `<div class="narrow desk">
     <div class="switchline switchpages">${goBtn('到厂比价', 'assistant', !watch ? 'sel' : '')}${goBtn('盯价提醒', 'watch', watch ? 'sel' : '')}</div>
-    ${promptBox(watch)}${block(watch ? '订阅条件' : '采购条件', criteria(watch), watch ? '' : button('重置示例', 'example', 'compare', 'linkbtn'))}
+    ${practicing ? '' : warn(watch ? '仅匹配官网快照。模拟新挂牌可测试提醒，不会实时获取官网更新。' : '官网快照 · 按整单和最低交易量筛选。同一供方同矿、同规格、同价同量的相同方案合并展示。运价与杂费可调整。')}${promptBox(watch)}${block(watch ? '订阅条件' : '采购条件', criteria(watch), watch ? '' : button('重置示例', 'example', 'compare', 'linkbtn'))}
     ${watch ? watches() : '<div id="results" aria-live="polite"></div>'}</div>`
     by('need').oninput = () => {
       message = ''
@@ -378,12 +387,12 @@ window.Assistant = (() => {
         return
       }
       const { coal, heat, max, days } = prefs
-      Desk.change('watch', { coal, heat, max, days }, () => {
+      Desk.change('watch', { coal, heat, max, days, official: !practicing }, () => {
         render(false)
         const w = Desk.state.watches[0]
         modal(
           '盯价提醒已开启',
-          warn('已匹配 ' + w.seen.length + ' 笔。页面打开时自动检查，也可模拟一条新挂牌验证提醒。') +
+          warn('已匹配 ' + w.seen.length + ' 笔。可模拟一条新挂牌验证提醒，未接入实时推送。') +
             button('模拟新挂牌', 'simulate', w.id, 'redbtn block') +
             goBtn('查看我的订阅', 'watch', 'softbtn block'),
         )
@@ -443,7 +452,7 @@ window.Assistant = (() => {
       via.value = n
       via.oninput()
     },
-    example: (k) => setExample(k === 'watch' ? watching : comparison),
+    example: (k) => setExample(k === 'watch' ? watching : comparison()),
     chooseSeat: (n) => {
       by('destination').value = n
       run()
@@ -477,7 +486,7 @@ window.Assistant = (() => {
       Desk.change('simulate', { id }, () => {
         render(false)
         modal(
-          '已匹配新挂牌',
+          '已匹配模拟挂牌',
           warn(
             esc(Desk.state.extra[0].mine) +
               ' · ' +
@@ -493,6 +502,13 @@ window.Assistant = (() => {
       }),
   }
   return {
+    resetScene() {
+      applied = ''
+      overrides = {}
+      prefs.tons = practicing ? 500 : 10000
+      prefs.heat = 4200
+      prefs.coal = '动力煤'
+    },
     render: renderView,
     leave,
     sync,
