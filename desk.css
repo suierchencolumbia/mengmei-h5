@@ -824,3 +824,26 @@
     margin-inline: -7px;
   }
 }
+
+.plEntry,.planLine {display:flex;align-items:center;justify-content:space-between;gap:5px}
+.plEntry{width:calc(100% - 24px);margin:8px 12px;background:#fff3ea;color:#923403;padding:12px 14px;border-radius:10px;font-size:13px}
+.planCard{background:#fff;border-radius:12px;margin:10px 0;padding:14px;overflow-wrap:anywhere;font-size:13px}
+.planCard h3,.plForm h3{margin:0;font-size:16px;line-height:1.45;color:#17273b}
+.planCard p,.plForm p{font-size:13px;line-height:1.65;color:#58687a;margin:7px 0 10px}
+.planLine button:not(.linkbtn){padding:8px 10px;background:#f0f3f7;border-radius:7px;font-size:13px;font-weight:600}
+.planLine button.active{color:white;background:#c52b1f}
+.planLine .linkbtn,.planLine strong{flex-shrink:0}
+.planLine strong,.planLine b,.decision h3 {color:#bd2c22}
+.decision {background:linear-gradient(112deg,#fff5ec,white);border:1px solid #f5dcc7}
+.decision h3{margin-top:6px;font-size:18px}
+.decision small{color:#884120;font-size:12px}
+.plNumbers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#f6f8fb;color:#68778a;font-size:11px;padding:8px 0;border-radius:6px;text-align:center}
+.plNumbers b{display:block;color:#1a3046;font-size:12px;margin-top:5px}
+.plForm,.plFields{display:grid;gap:12px;font-size:13px}
+.plFields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.plForm input:not([type=checkbox],[type=file]),.plForm select{width:100%;min-width:0;display:block;font-size:16px;color:#1b2c43;background:#f5f7fa;border:1px solid #d7dbe1;padding:8px;border-radius:7px;margin-top:6px}
+.plForm label{min-width:0}
+.planLine input[type=checkbox],.plForm input[type=checkbox]{vertical-align:middle;accent-color:#c52b1f}
+@media(max-width:370px){.planLine button:not(.linkbtn){padding:8px 5px;font-size:12px}.planCard{padding:10px}.plNumbers{grid-template-columns:repeat(3,1fr);gap:8px}.planLine h3{font-size:14px}}
+
+.plForm .filelink{display:inline-block;color:#b8271d;cursor:pointer;font-weight:600}.plForm .filelink input{display:none}

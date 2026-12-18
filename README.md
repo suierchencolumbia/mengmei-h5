@@ -85,3 +85,9 @@
 - 矿点参考 [Global Energy Monitor · Global Coal Mine Tracker](https://globalenergymonitor.org/projects/global-coal-mine-tracker/)，按区域筛选、匹配别名并转换格式，遵循 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。地理示意参考 [Natural Earth](https://www.naturalearthdata.com/) 与 DataV。
 - 预置道路规划基于 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) 和 [OSRM](https://project-osrm.org/)，采样于 2026 年 12 月 17 日。
 - 黄历使用 [6tail/lunar-javascript](https://github.com/6tail/lunar-javascript)，保留 [MIT 许可](lunar.LICENSE)。
+
+## 企业采购方案
+
+从首页或采购助手进入「企业方案」。可用到厂比价的煤种、热值、数量、收货地和里程，或按首页样例开始。进入「导入 / 改规则」下载模板，按原单位填入十行键值，用等号或英文逗号分隔，UTF-8 TXT 或 CSV。预览确认后仅在当前页面会话生效。天气由用户选择，示例加价不代表实际运价。铁路报价需手工录入，关联单笔货源、收货地与吨数，须核实站点、品名、运力和有效期。直达时短驳费及短驳公里数均为零。模型复核需用户单独确认，后端仅接受限定的匿名摘要字段，不能提交交易或改动本地策略。演示使用示例参数，避免在 HTTP 服务录入真实商业秘密。
+
+本地测算按煤价、运输、装卸与中转或短驳、人工、预付煤款的单利和公路天气加价汇总。先判断企业成本、垫资、运力和天气限制，再按偏好比较。定向挂牌仅供核验。运行 npm test 检查解析、预算、天气、铁路、推荐排序与模拟模型响应。

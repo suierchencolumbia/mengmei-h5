@@ -31,6 +31,7 @@ const out = (text, url, c = '') =>
   `<a class="${c}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${text}</a>`
 const pageTitles = {
   home: '首页',
+  plan:'企业采购方案',
   assistant: '智能采购助手',
   chat: '邀约磋商',
   proof: '企业认证',
@@ -96,6 +97,7 @@ function setScene(usePractice) {
   mapChoice = 'all'
   Desk.refreshRows()
   Assistant.resetScene()
+  Planner.reset()
 }
 function chooseScene() {
   if(portal.sample) return modal('交易演练', '<p>公开源码包使用示例场次。官网原文和交易数据只在授权演示环境提供。</p>'+goBtn('进入演练','trade','redbtn block'))
@@ -239,6 +241,9 @@ function render(top = true) {
   closeModal()
   filterKey = ''
   if (page === 'map') CoalMap.unmount()
+  if(location.hash==='#plan'&&page==='assistant'&&by('criteria')&&!by('criteria').reportValidity()){
+    history.replaceState(history.state,'','#'+here); return
+  }
   Assistant.leave()
   try {
     here = decodeURIComponent(location.hash.slice(1)) || 'home'
@@ -294,7 +299,7 @@ function render(top = true) {
         amap: CoalMap.amap(r),
       })
     } else c.innerHTML = empty('未收录该场次', goBtn('返回交易大厅', 'trade', 'redbtn'))
-  } else if (!Portal.view(c) && !Desk.render(c) && !Assistant.render(c)) renderServices(c)
+  } else if (!Portal.view(c) && !Desk.render(c) && !Planner.draw(c) && !Assistant.render(c)) renderServices(c)
   if (top) window.scrollTo(0, 0)
   updateTimers()
 }
@@ -354,7 +359,7 @@ async function start() {
       },
       notify: pop,
     })
-    Object.assign(actions, marketActs, serviceActs, Portal.actions, Desk.actions, Assistant.actions)
+    Object.assign(actions, marketActs, serviceActs, Portal.actions, Desk.actions, Assistant.actions, Planner.actions)
     render()
     setInterval(updateTimers, 1000)
   } catch (err) {

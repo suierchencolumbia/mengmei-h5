@@ -208,15 +208,9 @@ window.Assistant = (() => {
     const km = routes.points[r.mid]?.m[seat()]
     return Number.isFinite(km) ? { km: km / 1000, source: '预置公路' } : {}
   }
-  function run() {
-    if (!by('criteria')?.reportValidity()) return
-    collect()
-    if (!dest) {
-      pop('请填写收货地')
-      return
-    }
+  function uniqueMatches(){
     const seen = new Set()
-    const candidates = matches()
+    return matches()
       .sort((a,b)=> +(b.id===arg) - +(a.id===arg))
       .filter(r => {
         if (!r.official) return true
@@ -225,12 +219,21 @@ window.Assistant = (() => {
         seen.add(key)
         return true
       })
+  }
+  function run() {
+    if (!by('criteria')?.reportValidity()) return
+    collect()
+    if (!dest) {
+      pop('请填写收货地')
+      return
+    }
+    const candidates = uniqueMatches()
       .map((r) => {
         const d = distance(r)
         const cost =
           d.km == null
             ? null
-            : Math.round((r.price + d.km * prefs.rate + prefs.extra + (d.fee || 0)) * 100)
+            : Math.round((r.price + Planner.freight(prefs.rate,d.km) + prefs.extra + (d.fee || 0)) * 100)
         return { r, d, cost }
       })
       .sort((a, b) => (a.cost ?? Infinity) - (b.cost ?? Infinity))
@@ -368,7 +371,7 @@ window.Assistant = (() => {
       overrides = {}
     }
     c.innerHTML = `<div class="narrow desk">
-    <div class="switchline switchpages">${goBtn('到厂比价', 'assistant', !watch ? 'sel' : '')}${goBtn('盯价提醒', 'watch', watch ? 'sel' : '')}</div>
+    <div class="switchline switchpages">${goBtn('到厂比价', 'assistant', !watch ? 'sel' : '')}${goBtn('企业方案', 'plan')}${goBtn('盯价提醒', 'watch', watch ? 'sel' : '')}</div>
     ${practicing ? '' : warn(watch ? '仅匹配官网快照。模拟新挂牌可测试提醒，不会实时获取官网更新。' : '官网快照 · 按整单和最低交易量筛选。同一供方同矿、同规格、同价同量的相同方案合并展示。运价与杂费可调整。')}${promptBox(watch)}${block(watch ? '订阅条件' : '采购条件', criteria(watch), watch ? '' : button('重置示例', 'example', 'compare', 'linkbtn'))}
     ${watch ? watches() : '<div id="results" aria-live="polite"></div>'}</div>`
     by('need').oninput = () => {
@@ -430,7 +433,7 @@ window.Assistant = (() => {
   }
   function leave() {
     if (recognizer) recognizer.abort()
-    if (by('criteria') && by('criteria').isConnected) requested = by('need').value
+    if(by('criteria')?.isConnected && by('criteria').checkValidity()) collect()
   }
   function delivered(id, price) {
     const saved = freight.get(id)
@@ -502,6 +505,12 @@ window.Assistant = (() => {
       }),
   }
   return {
+    applyRate(rate,extra=prefs.extra){prefs.rate=rate;prefs.extra=extra},
+    context(){
+     const saved=CoalMap.dest()?.n||''
+     if(!dest||saved!==lastSeat){dest=saved||'乌审旗';lastSeat=saved;overrides={}}
+     return {...prefs,dest,offers:uniqueMatches().map(row=>({row,d:distance(row)}))}
+    },
     resetScene() {
       applied = ''
       overrides = {}

@@ -67,7 +67,7 @@ function cost() {
  <small>${feed.indices[5].points.at(-1).date} 公路运价参考，可手动修改。</small>
  <div class="formgrid"><label>运价（元/吨公里）<input id="costRate" type="number" step="0.001" min="0" inputmode="decimal" placeholder="选择或输入运价"></label><label>运距（公里）<input id="costKm" type="number" min="0" inputmode="decimal" placeholder="设运输地或手填"></label>
  <label>货物单价（元/吨）<input id="costPrice" type="number" min="0" inputmode="decimal"></label><label>其他费用（元/吨）<input id="extraFee" type="number" min="0" inputmode="decimal" value="0"></label></div>
- <div id="result"></div><p class="soft">到货价 = 货物单价 + 运距 × 运价 + 其他费用。运距默认按普通公路规划，可手动填入货车实际里程。交收地和税费请单独核实。</p></section>`
+ <div id="result"></div>${button("仅带入运价，比较企业方案","plFromCost","","linkbtn")}<p class="soft">到货价 = 货物单价 + 运距 × 运价 + 其他费用。运距默认按普通公路规划，可手动填入货车实际里程。交收地和税费请单独核实。</p></section>`
 }
 let costKey = ''
 function bindCost() {
@@ -99,7 +99,7 @@ function calculate() {
   }
   const [rate, km, price, extra] = a.map(Number)
   by('result').innerHTML =
-    `运费 ${num(rate * km, 2)} 元/吨<div>参考到货价 <strong>${num(rate * km + price + extra, 2)}</strong> 元/吨</div>`
+    `运费 ${num(Planner.freight(rate,km), 2)} 元/吨<div>参考到货价 <strong>${num(Planner.freight(rate,km) + price + extra, 2)}</strong> 元/吨</div>`
 }
 async function luck() {
   const node = by('fortune')
