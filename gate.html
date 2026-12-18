@@ -308,6 +308,36 @@
       #enter {
         background: linear-gradient(100deg, #db4932, #b42b20);
       }
+      #judge:not([hidden]) {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0 9px;
+        margin-top: 8px;
+        color: #655856;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      #judgeCode {
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: .03em;
+        font-variant-numeric: tabular-nums;
+        -webkit-user-select: all;
+        user-select: all;
+      }
+      #judge button {
+        font-weight: 600;
+        color: #ad291c;
+        min-height: 35px;
+        padding-inline: 3px;
+      }
+      #judge:not([hidden]) + #error:empty { min-height: 0; margin: 0 0 12px; }
+      #judgeFeedback:not(:empty) { flex-basis: 100%; margin-block: 3px; }
+      @media (max-width: 364px) {
+        #judge:not([hidden]) { gap: 0 6px; }
+        #judgeCode { font-size: 14px; letter-spacing: normal; }
+      }
     </style>
   </head>
   <body>
@@ -350,6 +380,13 @@
               </svg>
             </button>
           </div>
+          <div id="judge" hidden>
+            <span>评委体验码</span>
+            <span id="judgeCode"></span>
+            <button type="button" id="copyJudge" aria-label="复制评委体验码">复制</button>
+            <button type="button" id="fillJudge" aria-label="填入评委体验码">填入</button>
+            <span role="status" id="judgeFeedback"></span>
+          </div>
           <p role="alert" id="error"></p>
           <div id="policy">
             <input type="checkbox" id="agree" /><label for="agree">已阅读并同意</label
@@ -373,6 +410,45 @@
         eye = document.getElementById('eye'),
         enter = document.getElementById('enter'),
         message = document.getElementById('error')
+      // Only the evaluation link carries a demo code. Never embed it in the site or send it as a query.
+      const judge = document.getElementById('judge')
+      const judgeCode = document.getElementById('judgeCode')
+      const feedback = document.getElementById('judgeFeedback')
+      function readInvitation() {
+        const invitation = /^#judge=(\d{12})$/.exec(location.hash)
+        judgeCode.textContent = invitation ? invitation[1] : ''
+        judge.hidden = !invitation
+        feedback.textContent = ''
+        if (invitation) history.replaceState(null, '', location.pathname + location.search)
+      }
+      readInvitation()
+      window.addEventListener('hashchange', readInvitation)
+      document.getElementById('fillJudge').onclick = () => {
+        if (enter.disabled || judge.hidden) return
+        code.value = judgeCode.textContent
+        code.dispatchEvent(new Event('input', { bubbles: true }))
+        feedback.textContent = '已填入体验码'
+      }
+      document.getElementById('copyJudge').onclick = async () => {
+        if (judge.hidden) return
+        let copied = false
+        if (window.isSecureContext && navigator.clipboard?.writeText) {
+          try {
+            await navigator.clipboard.writeText(judgeCode.textContent)
+            copied = true
+          } catch {}
+        }
+        if (!copied) {
+          const range = document.createRange()
+          range.selectNodeContents(judgeCode)
+          const selection = window.getSelection()
+          selection.removeAllRanges()
+          selection.addRange(range)
+          try { copied = document.execCommand('copy') } catch {}
+          if (copied) selection.removeAllRanges()
+        }
+        feedback.textContent = copied ? '体验码已复制' : '请长按复制，或点「填入」'
+      }
       let role = 'reader'
       const policy = document.getElementById('policyText')
       policy.querySelector('button').onclick = () => policy.close()
