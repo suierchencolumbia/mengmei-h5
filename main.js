@@ -31,6 +31,7 @@ const out = (text, url, c = '') =>
   `<a class="${c}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${text}</a>`
 const pageTitles = {
   home: '首页',
+  publish: '发布供需', postings: '我的发布', publication: '发布进度',
   plan:'企业采购方案',
   assistant: '智能采购助手',
   chat: '邀约磋商',
@@ -257,6 +258,7 @@ function render(top = true) {
     const lot = rowBy(arg)
     if (lot) setScene(!lot.official)
   }
+  if (['publish','publication','postings'].includes(page)) setScene(true)
   Desk.enter()
   document.body.dataset.page = page
   bar()
@@ -299,7 +301,7 @@ function render(top = true) {
         amap: CoalMap.amap(r),
       })
     } else c.innerHTML = empty('未收录该场次', goBtn('返回交易大厅', 'trade', 'redbtn'))
-  } else if (!Portal.view(c) && !Desk.render(c) && !Planner.draw(c) && !Assistant.render(c)) renderServices(c)
+  } else if (!Publishing.draw(c) && !Portal.view(c) && !Desk.render(c) && !Planner.draw(c) && !Assistant.render(c)) renderServices(c)
   if (top) window.scrollTo(0, 0)
   updateTimers()
 }
@@ -359,7 +361,7 @@ async function start() {
       },
       notify: pop,
     })
-    Object.assign(actions, marketActs, serviceActs, Portal.actions, Desk.actions, Assistant.actions, Planner.actions)
+    Object.assign(actions, marketActs, serviceActs, Publishing.actions, Portal.actions, Desk.actions, Assistant.actions, Planner.actions)
     render()
     setInterval(updateTimers, 1000)
   } catch (err) {

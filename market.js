@@ -82,7 +82,7 @@ function tradeView() {
      '',
    )}${button(icon('filter', 16) + '筛选' + (picked.length ? '·' + picked.length : ''), 'filter', 'all', 'filterall')}</div>
  <div id="dropdown" hidden></div></div>
- <div class="tresults"><div class="ruleStrip">${Portal.rule(tradeMode)}${goBtn('中长期交易 ›','long')}</div><div class="snapline"><span>${practicing ? '示例市场 · 仅供演练' : '官网采集 · ' + market.snapshot}</span>${button(portal.sample?'演练说明':practicing ? '返回官网快照' : '交易演练 ›', portal.sample?'chooseScene':'scene', practicing ? 'official' : 'practice')}</div><section class="orderline"><span id="summary"></span><div>${button(icon('map', 16) + '地图看', 'filteredMap', '', 'miniMap')}<label aria-label="排序"><select id="sort" aria-label="排序方式">${['推荐', '最新', '价格最低', '热值最高', '里程最近'].map((o) => `<option ${order === o ? 'selected' : ''}>${o}</option>`).join('')}</select>${icon('down', 14)}</label></div></section>
+ <div class="tresults">${Publishing.entry(true)}<div class="ruleStrip">${Portal.rule(tradeMode)}${goBtn('中长期交易 ›','long')}</div><div class="snapline"><span>${practicing ? '示例市场 · 仅供演练' : '官网采集 · ' + market.snapshot}</span>${button(portal.sample?'演练说明':practicing ? '返回官网快照' : '交易演练 ›', portal.sample?'chooseScene':'scene', practicing ? 'official' : 'practice')}</div><section class="orderline"><span id="summary"></span><div>${button(icon('map', 16) + '地图看', 'filteredMap', '', 'miniMap')}<label aria-label="排序"><select id="sort" aria-label="排序方式">${['推荐', '最新', '价格最低', '热值最高', '里程最近'].map((o) => `<option ${order === o ? 'selected' : ''}>${o}</option>`).join('')}</select>${icon('down', 14)}</label></div></section>
  <div id="matches"></div><div class="note-center">${practicing ? '示例场次 · 不会提交交易' : '内蒙古煤炭交易中心官网快照 · 非实时<br>仅收录部分场次，最新状态以官网为准'}</div></div>`
 }
 function bindMarket() {
@@ -138,7 +138,7 @@ function lotCard(r) {
     .slice(0, 3)
   return `<article class="lot"><button class="lotBody" data-act="openDetail" data-id="${r.id}">
  <div class="lothead"><strong>${esc(r.firm || r.mine || '未披露企业')}</strong><small class="${live ? (next ? 'early' : 'live') : ''}">${esc(status(r))}</small></div>
- <div class="lotDesc"><b>${esc(r.batch || r.id)}</b>${esc([...new Set([r.mine, r.coal, r.kind, r.brand].filter(Boolean))].join(' · '))}</div>
+ <div class="lotDesc">${r.published?'<span class="myLot">我的发布</span>':''}<b>${esc(r.batch || r.id)}</b>${esc([...new Set([r.mine, r.coal, r.kind, r.brand].filter(Boolean))].join(' · '))}</div>
  <div class="lottags">${tags.map((t) => '<span>' + esc(t) + '</span>').join('')}</div>
  <div class="lotNumbers"><div><small>${esc(r.priceLabel)}</small><b>${r.price != null ? num(r.price, 2) : '未披露'}</b>${r.price != null ? ' 元/吨' : ''}</div><div><small>数量</small>${num(r.tons)} 吨</div></div>
  ${live ? `<div class="timed"><small>${next ? '开场' : '截止'}倒计时</small><strong data-deadline="${when(next ? r.start : r.end)}"></strong></div>` : ''}

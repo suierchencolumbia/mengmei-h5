@@ -1,3 +1,4 @@
+import { publish } from './publish.mjs'
 // One sandbox per gate session. Only fictional companies and an operator alias are used.
 const companies = ['蒙原热力（示例）', '北辰能源（示例）']
 const check = (ok, message = '请核对输入内容') => {
@@ -15,7 +16,7 @@ const open = (r, now) =>
 const hasPII = (text) =>
   /1[3-9]\d{9}|\d{17}[\dXx]|[\w.]+@[\w.]+|sk-[\w-]{10,}/.test(text.replace(/[\s-](?=\d)/g, ''))
 export function initial(role = 'reader') {
-  return { role, company: '', threads: [], orders: [], watches: [], notices: [], extra: [], version: 0 }
+  return { role, company: '', threads: [], orders: [], publications: [], watches: [], notices: [], extra: [], version: 0 }
 }
 // Maintain the fixture dates relative to the day this demonstration started.
 export function catalog(data, day) {
@@ -87,12 +88,17 @@ export function apply(state, body, rows, now = Date.now(), expires = Infinity) {
   if (action === 'verify') {
     check(body.consent === true && companies.includes(body.company), '请确认企业和经办授权')
     check(
-      !state.orders.some((o) => o.buyer !== body.company),
+      !state.orders.some((o) => (o.owner || o.buyer) !== body.company) &&
+        !state.publications?.some(p => p.company !== body.company),
       '本次演示已绑定另一家企业，请先清除演示记录',
     )
     state.role = 'trader'
     state.company = body.company
     return
+  }
+  if (['publishSubmit','publishReview','publishList','publishRespond'].includes(action)) {
+    verified()
+    return publish(state, body, rows, now, uid)
   }
   if (action === 'read') {
     for (const n of state.notices) n.read = true
@@ -132,7 +138,7 @@ export function apply(state, body, rows, now = Date.now(), expires = Infinity) {
   if (action === 'simulate') {
     const w = state.watches.find((x) => x.id === id)
     check(w && w.until > now, '提醒已到期')
-    check(state.extra.length < 20, '模拟场次已满，请在隐私设置清除演示记录')
+    check(state.extra.filter(r=>r.id.startsWith('TEST-')).length < 20, '模拟场次已满，请在隐私设置清除演示记录')
     const sample = structuredClone(rows.find((r) => r.id === 'DEMO-004'))
     const code = 'TEST-' + uid()
     Object.assign(sample, {
@@ -154,7 +160,7 @@ export function apply(state, body, rows, now = Date.now(), expires = Infinity) {
   }
   if (['sign', 'seal', 'deliver', 'accept'].includes(action)) {
     verified()
-    const o = state.orders.find((x) => x.no === id && x.buyer === state.company)
+    const o = state.orders.find((x) => x.no === id && (x.owner || x.buyer) === state.company)
     const transition = {
       sign: ['待签署', '待供方会签'],
       seal: ['待供方会签', '待交收'],
@@ -166,7 +172,7 @@ export function apply(state, body, rows, now = Date.now(), expires = Infinity) {
     o[action] = now
     return
   }
-  check(row && !row.official && open(row, now), '仅支持进行中的销售挂牌')
+  check(row && !row.official && !row.published && open(row, now), '仅支持进行中的销售挂牌')
   check(['chat', 'offer', 'order'].includes(action))
   const invitation=body.invitation===true
   if(action!=='order'||invitation)check(invitation&&row.source.isPermTalk==='1','只有独立邀约支持协商')

@@ -47,7 +47,7 @@ const fortuneLink = () =>
 function homepage() {
   const p = feed.indices[0].points.at(-1)
   return `<div class="first"><div class="launch"><section class="cover"><div><h1>蒙煤交易大厅</h1><p>${practicing ? "示例煤源 · 模拟交易" : "煤炭行情 · " + market.snapshot.slice(5).replace("-", "/") + " 采集"}</p>${goBtn('进入市场', 'trade', 'coverbtn')}</div></section>${quickPanel()}</div></div>
- ${Portal.banner()}${Desk.promo()}${goBtn('<b>企业采购方案</b><span>导入规则 · 公铁比选 ›</span>','plan','plEntry')}
+ ${Portal.banner()}${Desk.promo()}<div class="pubHome">${goBtn('<b>企业采购方案</b><span>公铁比选 ›</span>','plan','plEntry')}${goBtn('<b>发布供需</b><span>挂牌 / 竞价 ›</span>','publish','plEntry')}</div>
  <div class="homecols"><div><section class="paper quoteBlock">
  ${heading('煤价指数', moreLink('全部指数', 'index'))}<div class="rates">${[0, 3, 4].map(panelRate).join('')}</div><div class="subsource"><span>发布于 ${p.date}</span><span>指数点位 · 环比</span></div></section>
  ${Portal.roadIndex()}<section class="paper transportPromo">${button('<i>' + icon('truck', 27) + '</i><div><b>运输目的地</b><p>' + esc(CoalMap.dest()?.n || '添加收货地，比较矿点公路里程') + '</p></div><span>' + (CoalMap.dest() ? '更换' : '设置') + '</span>', 'dest')}</section>

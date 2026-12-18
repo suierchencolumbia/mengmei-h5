@@ -1,4 +1,5 @@
 function practice(r) {
+  if(r?.published) return Publishing.respond(r.id)
   if(!r || r.official) return pop('官网场次仅供查询')
   const prior=()=>records.filter(t=>t.id===r.id).length
   const limit=r.mode==='询价'?1:r.mode==='竞价'?Number(r.detail?.quoteTims||0):0

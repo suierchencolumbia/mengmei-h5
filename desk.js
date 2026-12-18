@@ -54,7 +54,7 @@ window.Desk = (() => {
           !document.activeElement.matches('input,textarea,select')
         ) {
           if (
-            ['watch', 'message', 'services', 'contracts', 'contract', 'me', 'proof', 'chat'].includes(
+            ['watch', 'message', 'services', 'contracts', 'contract', 'postings', 'publication', 'me', 'proof', 'chat'].includes(
               page,
             )
           )
@@ -95,6 +95,7 @@ window.Desk = (() => {
     return `<div class="ai-entry">${goBtn(`<i>${icon('spark', 23)}</i><div><b>采购助手 <small class="ai-mark">AI</small></b><p>比到厂价，找更近的煤源</p></div>${icon('right', 16)}`, 'assistant')}${goBtn(icon('bell', 17) + '盯价提醒', 'watch')}</div>`
   }
   function detail(r) {
+    if (r.published) return Publishing.detail(r)
     if (!eligible(r)) return ''
     if (r.official) return goBtn(icon('spark', 17) + ' 计算到厂价', 'assistant/' + r.id, 'redbtn block')
     const t = thread(r.id)
@@ -117,6 +118,7 @@ window.Desk = (() => {
    ]
      .map(([k, t, n]) => goBtn(`<b>${n}</b>${t}`, k))
      .join('')}</div></section>
+   ${Publishing.entry()}
    ${pending.length ? block('下一步', orderCard(pending[0])) : first ? block('继续磋商', threadCard(first)) : promo()}
    <section class="paper menulist">${button(icon('services',22)+'<b>进入交易演练</b><span>示例挂牌与签约</span>'+icon('right',17),'scene','practice','subitem')}</section>
    ${block('采购与履约', `<div class="workflow">${pocket('map', 'map', '地图找煤', '矿点与线路')}${pocket('assistant', 'spark', '到厂比价', '煤价加运费')}${pocket('message', 'message', '邀约磋商', '沟通与还价')}${pocket('contracts', 'doc', '订单合同', '签署与验收')}</div>`)}
@@ -137,6 +139,7 @@ window.Desk = (() => {
     return (
       companyBlock() +
       links([
+        ['doc', '我的发布', 'postings', (state.publications?.length || 0) + ' 笔'],
         ['doc', '订单与合同', 'contracts', state.orders.length + ' 笔'],
         ['message', '消息与磋商', 'message'],
         ['bell', '我的盯价', 'watch'],
@@ -157,7 +160,7 @@ window.Desk = (() => {
         companyBlock() +
         block(
           '经办授权',
-          pair('授权范围', '模拟下单、签约与交收') +
+          pair('授权范围', '模拟发布、下单、签约与交收') +
             pair('有效期', '本次演示会话内') +
             warn('演示认证不具备实名效力。撤回后仍可查阅已有模拟订单。') +
             button('撤回认证', 'revoke', '', 'softbtn block'),
@@ -165,7 +168,7 @@ window.Desk = (() => {
       )
     return `<section class="paper module"><div class="flagline">${icon('shield')} 交易员身份核验 · 模拟</div><h2>绑定示例企业</h2>${warn('普通用户可直接查价。确认订单、签署和交收需企业授权。请勿提交真实证照、印章或银行资料。')}
    <form class="fields" id="verifyForm"><label>购煤企业<select name="company">${['蒙原热力（示例）', '北辰能源（示例）'].map((name) => `<option ${state.orders.length && state.orders[0].buyer !== name ? 'disabled' : ''}>${name}</option>`).join('')}</select></label>
-   ${pair('主体信息', '示例营业执照 · 已匹配')}${pair('经办人', '采购员 01 · 模拟授权')}${pair('授权范围', '下单、签署与验收')}
+   ${pair('主体信息', '示例营业执照 · 已匹配')}${pair('经办人', '采购员 01 · 模拟授权')}${pair('授权范围', '发布、下单、签署与验收')}
    ${agree('我同意使用示例企业与经办信息完成本次模拟认证，知悉不发生真实交易。')}
    <button class="redbtn block">确认认证${pendingOrder ? '，返回订单' : ''}</button></form>${goBtn('查看隐私与授权', 'privacy', 'assistlink')}</section>`
   }
@@ -183,7 +186,7 @@ window.Desk = (() => {
       ),
       block(
         '你的数据保存在何处',
-        `<div class="reading"><b>登录与会话</b><p>体验码用于访问校验。服务端按会话暂存示例企业、站内磋商、合同与提醒，最多 7 天，退出时删除。请勿输入真实证件、联系方式、印章或商业秘密。</p>
+        `<div class="reading"><b>登录与会话</b><p>体验码用于访问校验。服务端按会话暂存示例企业、供需发布、站内磋商、合同与提醒，最多 7 天，退出时删除。请勿输入真实证件、联系方式、印章或商业秘密。</p>
     <b>本机与外部服务</b><p>本浏览器保留关注、浏览、演练和地图偏好。在线解析只发送你确认的需求文字给 DeepSeek。使用活动额度时会经 OpenDev 转发。请勿填入个人或企业敏感信息。在线算路只发送你确认的地址给高德，地图自定义查路经确认发送坐标给 OSRM。外部导航会携带起终点。可用预置地点、手填参数和本地识别。</p>
     <b>演示协议</b><p>独立原型，模拟供方、合同和签署仅用于展示。未接入真实订单、支付、征信、签章或微信推送。退出时也会清除本机演示记录。</p></div>` +
           button('清除全部演示记录', 'askClear', '', 'softbtn block'),
@@ -292,6 +295,7 @@ window.Desk = (() => {
   function quoteForm(id, order = false, draft = null) {
     const r = rowBy(id),
       t = thread(id)
+    if (r?.published) return Publishing.respond(r.id)
     if (r?.official || !eligible(r)) return pop('该场次当前不可下单')
     if (t?.order) return go('contract/' + t.order)
     const invitation=draft?.invitation??(page==='chat')
@@ -401,11 +405,7 @@ window.Desk = (() => {
             o.q +
             ' kcal/kg，硫分 ' +
             o.s +
-            '%，灰分 ' +
-            o.a +
-            '%，水分 ' +
-            o.w +
-            '%。'
+            (o.owner ? '%。灰分与水分由双方另行约定。' : '%，灰分 ' + o.a + '%，水分 ' + o.w + '%。')
           : '煤源 ____，品种 ____，参考热值 ____ kcal/kg，硫分 ____%，灰分 ____%，水分 ____%。',
       ],
       [
@@ -521,7 +521,8 @@ window.Desk = (() => {
           if (draft) {
             go((draft.invitation?'chat/':'detail/') + draft.id)
             quoteForm(draft.id, true, draft)
-          } else if (arg) go('contract/' + arg)
+          } else if (arg === 'publish' || arg === 'postings') go(arg)
+          else if (arg) go('contract/' + arg)
           else go('services')
           if (!draft) pop('示例企业认证成功')
         })
@@ -555,7 +556,7 @@ window.Desk = (() => {
       modal(
         '清除演示记录',
         warn(
-          '将清除当前会话的订单、合同、磋商、订阅和认证，以及本机的关注、演练和地图记录。此操作无法撤销。',
+          '将清除当前会话的供需发布、订单、合同、磋商、订阅和认证，以及本机的关注、演练和地图记录。此操作无法撤销。',
         ) + cta('确认清除', 'clearDesk'),
       ),
     clearDesk: () =>

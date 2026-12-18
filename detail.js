@@ -228,14 +228,15 @@
         <div class="dt-time"><span>${esc(r.mode)}开始</span><time>${esc(r.start || '—')}</time>
           <span>${esc(r.mode)}结束</span><time>${esc(r.end || '—')}</time></div>
         ${Portal.rule(r.mode,true)}${window.Desk.detail(r)}
-        ${r.official ? `<p class="dt-caution">官网快照 · ${esc(market.snapshot)} 采集，非实时</p>
+        ${r.published ? `<p class="dt-caution">我的发布 · 仅限本次演练，未提交至交易中心。</p>` : r.official ? `<p class="dt-caution">官网快照 · ${esc(market.snapshot)} 采集，非实时</p>
         <div class="dt-ctas">${sourceLink(r.url, r.url.includes(r.id) ? '查看官网详情' : '查看官网栏目', 'dt-origin')}
         <button type="button" class="dt-try" data-act="scene" data-id="practice">进入交易演练</button></div>
         <p class="dt-caution">演练使用独立示例煤源，不会向本场次下单。</p>` : `<div class="dt-ctas"><button class="dt-try" type="button" data-act="tryTrade" data-id="${esc(r.id)}">${r.mode==='挂牌'?'摘牌':esc(r.mode)}演练</button>
           ${sourceLink(r.url, '官网栏目', 'dt-origin')}</div>
         <p class="dt-caution">演练不会提交真实交易。</p>`}
       </section>
-      ${route(r, ctx)}
+      ${r.published ? card('交收约定',grid([['商品名称',r.brand],['交货地点',r.address],['交货方式',r.trade]])) : ''}
+      ${r.published && r.dir==='采购' ? '' : route(r, ctx)}
       <div class="dt-stack">${quality(r)}${trade(r, d, s, tons)}</div>
       <div class="dt-stack">${feeCard}${settlement(r, d, s)}</div>
       <p class="dt-foot">以上时间均为北京时间。缺失字段以「—」表示。<br>${r.official ? '采集后状态可能变化，请以交易中心官网为准。' : '本地虚构场次，不代表实际矿方报价。'}</p>

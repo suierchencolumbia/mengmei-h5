@@ -9,6 +9,6 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env server.mjs",
-    "test": "node test.mjs && node desk.test.mjs && node planner.test.mjs"
+    "test": "node test.mjs && node desk.test.mjs && node planner.test.mjs && node publish.test.mjs"
   }
 }
