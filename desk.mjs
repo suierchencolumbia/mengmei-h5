@@ -158,12 +158,13 @@ export function apply(state, body, rows, now = Date.now(), expires = Infinity) {
     state.extra.unshift(sample)
     return
   }
-  if (['sign', 'seal', 'deliver', 'accept'].includes(action)) {
+  if (['sign', 'seal', 'agentSeal', 'deliver', 'accept'].includes(action)) {
     verified()
     const o = state.orders.find((x) => x.no === id && (x.owner || x.buyer) === state.company)
     const transition = {
       sign: ['待签署', '待供方会签'],
-      seal: ['待供方会签', '待交收'],
+      seal: ['待供方会签', o?.agent?'待贸易方会签':'待交收'],
+      agentSeal: ['待贸易方会签', '待交收'],
       deliver: ['待交收', '待验收'],
       accept: ['待验收', '已归档'],
     }[action]

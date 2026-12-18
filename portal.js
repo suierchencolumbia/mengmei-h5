@@ -25,7 +25,7 @@ const Portal = (() => {
   }
   const modeOf = (m) => (m.includes('竞价') ? '竞价' : m)
   const rule = (m, full = false) => {
-    const k = modeOf(m),
+    const k = m==='中长期'?'邀约':modeOf(m),
       entry = rules[k]
     if (!entry) return ''
     const [title, desc, id] = entry,
@@ -173,13 +173,15 @@ const Portal = (() => {
     query()
     bindTabs()
   }
-  function longTerm(c) {
+  function longTerm(c,embedded=false) {
     const info = portal.long
-    c.innerHTML = `<div class="narrow">${section('中长期交易', `<p class="pIntro">${esc(info.info)}</p>${rule('邀约', true)}`, moreLink('业务规则', 'rules'))}
-  ${section('签订说明', `<ol class="pTips">${info.tips.map((t) => '<li>' + esc(t) + '</li>').join('')}</ol>`)}
-  ${info.flows.length ? section('业务流程', info.flows.map((id, i) => `<h3>${i ? '三' : '两'}方合同</h3><div id="flow${i}">正在载入流程图…</div>`).join('')) : ''}
-  <section class="paper menulist">${submenu('message', '邀约磋商', 'message', '模拟买卖双方')}${submenu('doc', '平台公告', 'news/notice')}${submenu('history', '订单与合同', 'contracts', '模拟现货')}</section>
-  <div class="note-center">${stamp()} · 正式签订请在交易中心办理</div></div>`
+    const source=portal.sample?'演示说明':('来源 · 内蒙古煤炭交易中心中长期交易专区')
+    c.innerHTML = `<div class="narrow longInfo">${embedded?'':Publishing.entry(true,'中长期')}
+    ${section('中长期交易', `<p class="pIntro">${esc(info.info)}</p><p class="pMeta">${source}</p>${rule('邀约')}`, moreLink('业务规则', 'rules'))}
+    ${section('签订说明', `<ol class="pTips">${info.tips.map((t) => '<li>' + esc(t) + '</li>').join('')}</ol>`)}
+    ${info.flows.length ? section('业务流程', info.flows.map((id, i) => `<h3>${i ? '三' : '两'}方合同</h3><div id="flow${i}">正在载入流程图…</div>`).join('')) : ''}
+    <section class="paper menulist">${submenu('message', '邀约磋商', 'message', '模拟买卖双方')}${submenu('doc', '平台公告', 'news/notice')}${submenu('history', '订单与合同', 'contracts', '签署与交收')}</section>
+    <div class="note-center">${stamp()} · 正式签订请在交易中心办理</div></div>`
     info.flows.forEach((id, i) => readBody(by('flow' + i), id, (i ? '三' : '两') + '方合同流程'))
   }
   const dep = (r) => r.attrs['发货地'] || ''
@@ -516,5 +518,5 @@ const Portal = (() => {
     route[page](c)
     return true
   }
-  return { view, actions, home, rule, headList, articles, roadIndex, banner }
+  return { view, actions, home, longTerm, rule, headList, articles, roadIndex, banner }
 })()

@@ -47,7 +47,7 @@ const fortuneLink = () =>
 function homepage() {
   const p = feed.indices[0].points.at(-1)
   return `<div class="first"><div class="launch"><section class="cover"><div><h1>蒙煤交易大厅</h1><p>${practicing ? "示例煤源 · 模拟交易" : "煤炭行情 · " + market.snapshot.slice(5).replace("-", "/") + " 采集"}</p>${goBtn('进入市场', 'trade', 'coverbtn')}</div></section>${quickPanel()}</div></div>
- ${Portal.banner()}${Desk.promo()}<div class="pubHome">${goBtn('<b>企业采购方案</b><span>公铁比选 ›</span>','plan','plEntry')}${goBtn('<b>发布供需</b><span>挂牌 / 竞价 ›</span>','publish','plEntry')}</div>
+ ${Portal.banner()}${Desk.promo()}<div class="pubHome">${goBtn('<b>企业采购方案</b><span>公铁比选 ›</span>','plan','plEntry')}${goBtn('<b>发布供需</b><span>四种方式 ›</span>','publish','plEntry')}</div>
  <div class="homecols"><div><section class="paper quoteBlock">
  ${heading('煤价指数', moreLink('全部指数', 'index'))}<div class="rates">${[0, 3, 4].map(panelRate).join('')}</div><div class="subsource"><span>发布于 ${p.date}</span><span>指数点位 · 环比</span></div></section>
  ${Portal.roadIndex()}<section class="paper transportPromo">${button('<i>' + icon('truck', 27) + '</i><div><b>运输目的地</b><p>' + esc(CoalMap.dest()?.n || '添加收货地，比较矿点公路里程') + '</p></div><span>' + (CoalMap.dest() ? '更换' : '设置') + '</span>', 'dest')}</section>
@@ -57,7 +57,7 @@ function homepage() {
 }
 function foot() {
   if(portal.sample)return '<div class="note-center">公开版使用演示数据 · '+goBtn('数据说明','about')+'</div>'
-  return `<div class="note-center">行情来源 ${out('内蒙古煤炭交易中心', feed.links.official)}<br>煤炭采集于 ${esc(market.snapshot)}<br>运力、煤化工及公告采集于 ${esc(portal.asOf)}　${goBtn('数据说明', 'about')}</div>`
+  return `<div class="note-center">行情来源 ${out('内蒙古煤炭交易中心', feed.links.official)}<br>煤炭栏目首页更新于 ${esc(market.snapshot)}<br>运力、煤化工及公告采集于 ${esc(portal.asOf)}　${goBtn('数据说明', 'about')}</div>`
 }
 function showIndex() {
   const q = feed.indices[series],
@@ -129,7 +129,7 @@ function renderServices(c) {
   if(page==='about'&&portal.sample)return container('<section class="paper prose"><h2>本机演示</h2><p>场次、资讯和企业均为示例，不能发起真实交易。真实快照未随公开仓库分发。</p></section>')
   if (page === 'about')
     return container(
-      `<section class="paper prose"><h2>内蒙古煤炭交易中心 · 移动演示版</h2><p>本项目是独立 H5 原型，不代表交易中心。首页指数、资讯和「官网快照」市场来自${out('内蒙古煤炭交易中心官网',feed.links.official)}。采集时间为北京时间 ${esc(market.snapshot)}，不实时更新。场次、资格、价格及交易状态请以官网为准。</p><h3>本次采集范围</h3><p>${out('挂牌',feed.links.listing)}前 3 页、${out('竞价',feed.links.bid)}前 2 页及${out('询价',feed.links.inquiry)}前 3 页，共 ${market.rows.length} 条。未披露的字段留空。竞价显示起始价，询价上限为 0 时标为未披露。指数为官网各栏目最近 140 期数据。另于 ${esc(portal.asOf)} 收录运力和煤化工共 ${portal.lots.length} 条记录，站内共 ${portal.docs.length} 篇正文。含全部平台公告、业务规则、产能介绍和新闻等栏目首页可取得的原文，未收录外站不可访问的内容及独立附件。首页成交看板为采集时的官网数据。</p><h3>交易演练</h3><p>点击顶部标签可切换到示例市场。磋商、订单、认证、签署与模拟提醒仅供演练，真实场次不接受下单。站内提醒仅检查本次快照及主动触发的测试场次，未接入官网新增推送。</p><h3>地图与运输</h3><p>${rows.filter((r) => CoalMap.point(r)).length} 条记录匹配参考矿点。矿点来源为 ${out('Global Energy Monitor · GCMT', 'https://globalenergymonitor.org/projects/global-coal-mine-tracker/')}（2026-08，区域筛选和别名匹配，${out('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/')}）。区位示意参考 Natural Earth 和 DataV。公路里程来自 © ${out('OpenStreetMap 贡献者', 'https://www.openstreetmap.org/copyright')} 和 OSRM，预计算于 2026-12-17。参考矿点与装车口可能不同，未纳入货车限行、限重及限高。</p><h3>本机记录</h3><p>关注、浏览、运输地与演练记录仅保存在此浏览器。自定义算路会按提示向路线服务发送起终点坐标。周易日签仅供娱乐。</p></section>${officialGroup(
+      `<section class="paper prose"><h2>内蒙古煤炭交易中心 · 移动演示版</h2><p>本项目是独立 H5 原型，不代表交易中心。首页指数、资讯和「官网快照」市场来自${out('内蒙古煤炭交易中心官网',feed.links.official)}。煤炭交易栏目首页更新于北京时间 ${esc(market.snapshot)}，较早场次单独标记，不实时更新。场次、资格、价格及交易状态请以官网为准。</p><h3>本次采集范围</h3><p>${out('挂牌',feed.links.listing)}前 3 页、${out('竞价',feed.links.bid)}前 2 页及${out('询价',feed.links.inquiry)}前 3 页，共 ${market.rows.length} 条。未披露的字段留空。竞价显示起始价，询价上限为 0 时标为未披露。指数为官网各栏目最近 140 期数据。另于 ${esc(portal.asOf)} 收录运力和煤化工共 ${portal.lots.length} 条记录，站内共 ${portal.docs.length} 篇正文。含全部平台公告、业务规则、产能介绍和新闻等栏目首页可取得的原文，未收录外站不可访问的内容及独立附件。首页成交看板为采集时的官网数据。</p><h3>交易演练</h3><p>点击顶部标签可切换到示例市场。磋商、订单、认证、签署与模拟提醒仅供演练，真实场次不接受下单。站内提醒仅检查本次快照及主动触发的测试场次，未接入官网新增推送。</p><h3>地图与运输</h3><p>${rows.filter((r) => CoalMap.point(r)).length} 条记录匹配参考矿点。矿点来源为 ${out('Global Energy Monitor · GCMT', 'https://globalenergymonitor.org/projects/global-coal-mine-tracker/')}（2026-08，区域筛选和别名匹配，${out('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/')}）。区位示意参考 Natural Earth 和 DataV。公路里程来自 © ${out('OpenStreetMap 贡献者', 'https://www.openstreetmap.org/copyright')} 和 OSRM，预计算于 2026-12-17。参考矿点与装车口可能不同，未纳入货车限行、限重及限高。</p><h3>本机记录</h3><p>关注、浏览、运输地与演练记录仅保存在此浏览器。自定义算路会按提示向路线服务发送起终点坐标。周易日签仅供娱乐。</p></section>${officialGroup(
         [
           ['内蒙古煤炭交易中心', 'official'],
           ['平台规则', 'rules'],

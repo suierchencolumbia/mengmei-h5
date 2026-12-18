@@ -153,7 +153,9 @@ by('sheet').addEventListener('click', (e) => {
 const actions = {
   chooseScene,
   scene: id => {
+    const keep = page==='trade' && {direction,tradeMode}
     setScene(id === 'practice')
+    if(keep){ direction=keep.direction;tradeMode=keep.tradeMode }
     go('trade')
   },
   go: (id) => go(id),

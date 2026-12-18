@@ -51,3 +51,21 @@
 @media(min-width:760px){.pubHome .plEntry{padding:13px 18px}.pubSmall {margin-top:14px}.pubGrid {gap:0 18px}}
 .dt-page .redbtn[data-act=pubRespond], .dt-page .redbtn[data-id^="contract/"] {display:flex;min-height:44px;justify-content:center;background:linear-gradient(110deg,#f04c30,#cc281e);color:#fff;border-radius:9px;align-items:center;font-weight:600}
 .dt-page button[data-id^="publication/"] {color:#b12c1a;font-size:14px;padding:9px}
+#pubForm fieldset {padding:0;margin:0;border:0;min-width:0}
+#pubForm fieldset[hidden] {display:none!important}
+#pubForm .choice-mode {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#pubForm .choice-mode b {grid-column:1/-1}
+#pubForm #termOptions {margin-top:20px;border-top:1px solid #e5e7eb;padding:16px 0 5px}
+#termOptions h3 {font-weight:650;font-size:16px;color:#202a38}
+#pubForm .agree, #pubReview .agree {display:flex;gap:8px;align-items:flex-start;line-height:1.55;font-size:13px;margin:12px 0}
+#pubForm .agree input, #pubReview .agree input {width:17px;height:17px;margin:1px 0 0;padding:0;flex:none;accent-color:#c2291e}
+.termMarket .longInfo {padding:0;margin-top:10px}
+.termMarket .orderline {padding:8px 0}
+.termMarket .lots {margin-bottom:14px}
+.termMarket .pMeta {margin:6px 0}
+.termMarket .pTips li {line-height:1.7}
+#content .journey.three {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
+#content .journey.three span {width:auto;font-size:11px}
+#content .seals.three {gap:6px;font-size:12px}
+#content .seals.three>div {flex:1;min-width:0}
+#content .seals.three small{overflow-wrap:anywhere}

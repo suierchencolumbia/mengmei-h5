@@ -137,7 +137,7 @@
           filled(s.enrlStartDateTime) && ['报名开始', s.enrlStartDateTime],
           filled(s.enrlEndDateTime) && ['报名截止', s.enrlEndDateTime],
           bid && filled(s.fredmEndDateTime) && ['自由报价截止', s.fredmEndDateTime],
-          ['报价次数', String(d.quoteTims) === '0' ? '不限制' : withUnit(d.quoteTims, '次')],
+          r.mode!=='中长期' && ['报价次数', r.mode==='询价' ? '1 次' : String(d.quoteTims) === '0' ? '不限制' : withUnit(d.quoteTims, '次')],
           bid && +d.priceChgMin > 0 && ['最小调价幅度', withUnit(show(d.priceChgMin, 2), '元')],
           bid && +d.priceChgMax > 0 && ['最大调价幅度', withUnit(show(d.priceChgMax, 2), '元')],
           bid && +d.delayTime > 0 && ['延时时间', withUnit(d.delayTime, '秒')],
@@ -153,7 +153,7 @@
         [r.batch && !listed ? '申请编号' : '交易编号', r.batch || r.id],
         r.batch && ['场次 ID', r.id],
         ['交易方向', r.dir],
-        ['交易方式', r.mode],
+        ['交易方式', lotType(r) || r.mode],
         listed && filled(s.listgEffDate) && ['挂牌有效期至', s.listgEffDate],
         ...terms,
         ['交货方式', r.trade],
@@ -205,7 +205,7 @@
     )
     const amount = show(r.price, 2)
     const note =
-      r.mode === '竞价'
+      r.mode==='中长期' ? '定向邀约 · 已商定条款，仅供受邀方确认' : r.mode === '竞价'
         ? '起始价不代表成交价'
         : r.mode === '询价'
           ? (r.official ? '回应价格上限不代表成交价' : '询价演练限报一次')
@@ -213,7 +213,7 @@
     return `<div class="dt-page">
       <section class="dt-box dt-hero">
         <div class="dt-line">
-          <div class="dt-pills"><span>${esc(r.dir)}${esc(r.mode)}</span><span class="${ended ? 'dt-muted' : ''}">${esc(state)}</span></div>
+          <div class="dt-pills"><span>${esc(r.dir)}${esc(r.mode==='竞价'?lotType(r):r.mode)}</span><span class="${ended ? 'dt-muted' : ''}">${esc(state)}</span></div>
           <button type="button" class="dt-fav" data-act="fav" data-id="${esc(r.id)}" aria-pressed="${!!ctx.fav}">${icon(star, ctx.fav ? 'currentColor' : 'none')}${ctx.fav ? '已关注' : '关注'}</button>
         </div>
         <div class="dt-intro">
@@ -225,10 +225,10 @@
           <div><span>${r.mode === '挂牌' ? '挂牌量' : '交易总量'}（${esc(unit)}）</span><strong>${show(r.tons) || '—'}</strong></div>
         </div>
         ${note ? `<p class="dt-note">${esc(note)}</p>` : ''}
-        <div class="dt-time"><span>${esc(r.mode)}开始</span><time>${esc(r.start || '—')}</time>
-          <span>${esc(r.mode)}结束</span><time>${esc(r.end || '—')}</time></div>
+        <div class="dt-time"><span>${r.mode==='中长期'?'邀约':esc(r.mode)}开始</span><time>${esc(r.start || '—')}</time>
+          <span>${r.mode==='中长期'?'邀约':esc(r.mode)}结束</span><time>${esc(r.end || '—')}</time></div>
         ${Portal.rule(r.mode,true)}${window.Desk.detail(r)}
-        ${r.published ? `<p class="dt-caution">我的发布 · 仅限本次演练，未提交至交易中心。</p>` : r.official ? `<p class="dt-caution">官网快照 · ${esc(market.snapshot)} 采集，非实时</p>
+        ${r.published ? `<p class="dt-caution">我的发布 · 仅限本次演练，未提交至交易中心。</p>` : r.official ? `<p class="dt-caution">官网快照 · ${esc(r.asOf||market.snapshot)} 采集，非实时</p>
         <div class="dt-ctas">${sourceLink(r.url, r.url.includes(r.id) ? '查看官网详情' : '查看官网栏目', 'dt-origin')}
         <button type="button" class="dt-try" data-act="scene" data-id="practice">进入交易演练</button></div>
         <p class="dt-caution">演练使用独立示例煤源，不会向本场次下单。</p>` : `<div class="dt-ctas"><button class="dt-try" type="button" data-act="tryTrade" data-id="${esc(r.id)}">${r.mode==='挂牌'?'摘牌':esc(r.mode)}演练</button>
@@ -236,7 +236,7 @@
         <p class="dt-caution">演练不会提交真实交易。</p>`}
       </section>
       ${r.published ? card('交收约定',grid([['商品名称',r.brand],['交货地点',r.address],['交货方式',r.trade]])) : ''}
-      ${r.published && r.dir==='采购' ? '' : route(r, ctx)}
+      ${r.published && (r.dir==='采购'||r.mode==='中长期') ? '' : route(r, ctx)}
       <div class="dt-stack">${quality(r)}${trade(r, d, s, tons)}</div>
       <div class="dt-stack">${feeCard}${settlement(r, d, s)}</div>
       <p class="dt-foot">以上时间均为北京时间。缺失字段以「—」表示。<br>${r.official ? '采集后状态可能变化，请以交易中心官网为准。' : '本地虚构场次，不代表实际矿方报价。'}</p>

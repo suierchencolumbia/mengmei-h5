@@ -7,12 +7,12 @@ let direction = '销售',
   shown = 16,
   filterKey = '',
   draft = {}
-const marketModes = ['挂牌', '竞价（整体）', '竞价（非整体）', '询价']
-function inMode(r, m) {
-  if (m === '全部') return true
-  if (m.includes('竞价'))
-    return r.mode === '竞价' && r.detail.isWholeBar === (m.includes('非') ? '0' : '1')
-  return r.mode === m
+const marketModes = ['挂牌', '竞价', '询价', '中长期']
+const inMode = (r, m) => m==='全部' || r.mode===m
+function lotType(r) {
+  if (r.mode==='中长期') return r.year+'年 · '+r.parties
+  if (r.mode!=='竞价') return ''
+  return {'0':'非整体竞价','1':'整体竞价'}[String(r.detail?.isWholeBar)] || '竞价'
 }
 const liveGroup = (r) =>
   active(r)
@@ -45,7 +45,7 @@ function matchRows(f = filter) {
     )
       return false
     if (keyword) {
-      const text = [r.firm, r.mine, r.id, r.kind, r.coal, r.brand, r.q, r.address, r.batch, r.mode]
+      const text = [r.firm, r.mine, r.id, r.kind, r.coal, r.brand, r.q, r.address, r.batch, r.mode, r.counterparty, lotType(r)]
         .join(' ')
         .toLowerCase()
       if (!words.every((k) => text.includes(k))) return false
@@ -67,12 +67,14 @@ function matchRows(f = filter) {
   return list.sort((a, b) => val(a) - val(b))
 }
 function tradeView() {
+  const long = tradeMode==='中长期'
+  const sceneLine=`<div class="snapline"><span>${practicing ? (long?'定向邀约 · 仅本次演练':'示例市场 · 仅供演练') : long?'官网中长期交易指南':'首页采集 · ' + market.snapshot}</span>${button(portal.sample?'演练说明':practicing ? '返回官网快照' : '交易演练 ›', portal.sample?'chooseScene':'scene', practicing ? 'official' : 'practice')}</div>`
   const picked = Object.entries(filter).filter(([k, v]) => v && v.length && k !== 'state')
   return `<div class="tradehead">
  <div class="tsearch"><label>${icon('search', 19)}<input id="query" value="${esc(keyword)}" type="search" autocomplete="off" placeholder="商品名称 / 编号 / 企业 / 煤矿" aria-label="搜索商品、企业或煤矿"></label>${button(icon('pin', 18) + '<span>' + esc(CoalMap.dest()?.n || '运输地') + '</span>', 'dest', '', 'tloc')}</div>
  <div class="direction">${['销售', '采购'].map((k) => button('<b>' + k + '</b>市场', 'direction', k, direction === k ? 'chosen' : '')).join('')}</div>
  <div class="modes">${marketModes.map((m) => button(m, 'mode', m, m === tradeMode ? 'chosen' : '')).join('')}</div>
- <div class="filterline">${['进行中', '待开始'].map((k) => button(k, 'live', k, k === filter.state ? 'chosen' : '')).join('')}${[
+ ${long?`</div><div class="tresults termMarket">${Publishing.entry(true)}${sceneLine}<div id="matches"></div><div id="longGuide"></div></div>`:`<div class="filterline">${['进行中', '待开始'].map((k) => button(k, 'live', k, k === filter.state ? 'chosen' : '')).join('')}${[
    ['coal', '类别'],
    ['kind', '煤种'],
    ['brand', '品种'],
@@ -82,14 +84,21 @@ function tradeView() {
      '',
    )}${button(icon('filter', 16) + '筛选' + (picked.length ? '·' + picked.length : ''), 'filter', 'all', 'filterall')}</div>
  <div id="dropdown" hidden></div></div>
- <div class="tresults">${Publishing.entry(true)}<div class="ruleStrip">${Portal.rule(tradeMode)}${goBtn('中长期交易 ›','long')}</div><div class="snapline"><span>${practicing ? '示例市场 · 仅供演练' : '官网采集 · ' + market.snapshot}</span>${button(portal.sample?'演练说明':practicing ? '返回官网快照' : '交易演练 ›', portal.sample?'chooseScene':'scene', practicing ? 'official' : 'practice')}</div><section class="orderline"><span id="summary"></span><div>${button(icon('map', 16) + '地图看', 'filteredMap', '', 'miniMap')}<label aria-label="排序"><select id="sort" aria-label="排序方式">${['推荐', '最新', '价格最低', '热值最高', '里程最近'].map((o) => `<option ${order === o ? 'selected' : ''}>${o}</option>`).join('')}</select>${icon('down', 14)}</label></div></section>
- <div id="matches"></div><div class="note-center">${practicing ? '示例场次 · 不会提交交易' : '内蒙古煤炭交易中心官网快照 · 非实时<br>仅收录部分场次，最新状态以官网为准'}</div></div>`
+ <div class="tresults">${Publishing.entry(true)}<div class="ruleStrip">${Portal.rule(tradeMode)}</div>${sceneLine}<section class="orderline"><span id="summary"></span><div>${button(icon('map', 16) + '地图看', 'filteredMap', '', 'miniMap')}<label aria-label="排序"><select id="sort" aria-label="排序方式">${['推荐', '最新', '价格最低', '热值最高', '里程最近'].map((o) => `<option ${order === o ? 'selected' : ''}>${o}</option>`).join('')}</select>${icon('down', 14)}</label></div></section>
+ <div id="matches"></div><div class="note-center">${practicing ? '示例场次 · 不会提交交易' : '内蒙古煤炭交易中心官网快照 · 非实时<br>仅收录部分场次，最新状态以官网为准'}</div></div>`}`
 }
 function bindMarket() {
   by('query').oninput = (e) => {
     keyword = e.target.value
     shown = 16
     renderCards()
+  }
+  if (tradeMode==='中长期'){
+    by('query').placeholder=practicing?'查找本次演练中的定向邀约':'搜索签订说明或业务流程'
+    by('query').setAttribute('aria-label',by('query').placeholder)
+    Portal.longTerm(by('longGuide'),true)
+    renderCards()
+    return
   }
   by('sort').onchange = (e) => {
     if (e.target.value === '里程最近' && !CoalMap.dest()) {
@@ -105,6 +114,24 @@ function bindMarket() {
 }
 function renderCards() {
   const matches = matchRows()
+  if (tradeMode==='中长期'){
+    if(!practicing) {
+      const query=keyword.trim()
+      const guide=by('longGuide')
+      const sections=guide.querySelectorAll('section')
+      let count=0
+      for(const section of sections){
+        section.hidden=!!query&&!section.textContent.includes(query)
+        if(!section.hidden)count++
+      }
+      by('matches').innerHTML=query?`<div class="orderline">${count?'找到 '+count+' 个相关栏目':'暂无相关内容'}${button('清空搜索','resetTrade','','clearFilters')}</div>`:''
+      return
+    }
+    by('matches').innerHTML=(matches.length||keyword)?
+      `<div class="orderline"><span>定向邀约 · ${matches.length} 条</span>${keyword?button('清空搜索','resetTrade','','clearFilters'):''}</div><div class="lots">${matches.map(lotCard).join('')}</div>`:''
+    updateTimers()
+    return
+  }
   by('summary').innerHTML =
     `${tradeMode === '全部' ? '全部方式 · ' : ''}${matches.length} 条${Object.keys(filter).length || keyword || order !== '推荐' ? button('清空', 'resetTrade', '', 'clearFilters') : ''}`
   let alt = keyword
@@ -128,6 +155,7 @@ function lotCard(r) {
     next = status(r) === '待开始',
     km = CoalMap.km(r)
   const tags = [
+    lotType(r),
     r.q ? 'Q' + r.q : '',
     r.s ? '硫 ' + r.s + '%' : '',
     r.a ? '灰 ' + r.a + '%' : '',
@@ -142,7 +170,8 @@ function lotCard(r) {
  <div class="lottags">${tags.map((t) => '<span>' + esc(t) + '</span>').join('')}</div>
  <div class="lotNumbers"><div><small>${esc(r.priceLabel)}</small><b>${r.price != null ? num(r.price, 2) : '未披露'}</b>${r.price != null ? ' 元/吨' : ''}</div><div><small>数量</small>${num(r.tons)} 吨</div></div>
  ${live ? `<div class="timed"><small>${next ? '开场' : '截止'}倒计时</small><strong data-deadline="${when(next ? r.start : r.end)}"></strong></div>` : ''}
- <div class="tperiod"><small>交易时间</small>${esc(r.start?.slice(0, 16))} 至 ${esc(r.end?.slice(0, 10) === r.start?.slice(0, 10) ? r.end?.slice(11, 16) : r.end?.slice(5, 16))}</div>
+ ${r.asOf?`<div class="tperiod">历史采集 · ${esc(r.asOf)}</div>`:''}
+ <div class="tperiod"><small>${r.mode==='中长期'?'邀约有效期':'交易时间'}</small>${esc(r.start?.slice(0, 16))} 至 ${esc(r.end?.slice(0, 10) === r.start?.slice(0, 10) ? r.end?.slice(11, 16) : r.end?.slice(5, 16))}</div>
  </button><div class="lotbase">${button(icon('heart', 18, fav.includes(r.id)), 'fav', r.id, 'like ' + (fav.includes(r.id) ? 'hot' : ''), 'aria-label="关注场次"')}${CoalMap.point(r) ? button(icon('pin', 16) + '<span>' + esc(km != null ? '公路 ' + km.toFixed(1) + ' km' : CoalMap.point(r)?.c || '查看矿点') + '</span>', 'toMap', r.id, 'place') : '<span class="mini">矿点待核</span>'}${button('查看详情', 'openDetail', r.id, 'lotcta')}</div></article>`
 }
 function updateTimers() {
@@ -230,13 +259,18 @@ const marketActs = {
   direction: (id) => {
     if (direction !== id) {
       direction = id
-      if (!practicing && !rows.some(r => r.dir === id && inMode(r, tradeMode)))
-        tradeMode = marketModes.find(m => rows.some(r => r.dir === id && inMode(r,m))) || '挂牌'
+      if (keyword.startsWith('PUB-')) keyword=''
       filter = {}
       newList()
     }
   },
   mode: (id) => {
+    if(!marketModes.includes(id))return
+    if (id==='中长期' || tradeMode==='中长期' || keyword.startsWith('PUB-')){
+      keyword=''
+      filter={}
+      order='推荐'
+    }
     tradeMode = id
     delete filter.state
     newList()

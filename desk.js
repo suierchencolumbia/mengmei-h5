@@ -354,17 +354,19 @@ window.Desk = (() => {
     ['deliver', '安排交货', '模拟供方发货'],
     ['accept', '到货验收', '确认验收并归档'],
   ]
+  const pathFor = o => o?.agent?[steps[0],steps[1],['agentSeal','贸易方签署','模拟贸易方会签'],steps[2],steps[3]]:steps
+  const ready = o => o.seal && (!o.agent || o.agentSeal)
   const orderCard = (o) =>
     goBtn(
-      `<div class="spread"><b>${esc(o.mine)}</b><em>${o.status}</em></div><p>${o.coal} · ${num(o.quantity)} 吨　货款 ${money(o.total)}</p><small>${o.no}　${bj(o.at)}</small>`,
+      `<div class="spread"><b>${o.year?o.year+' 年中长期 · ':''}${esc(o.mine)}</b><em>${o.status}</em></div><p>${o.coal} · ${num(o.quantity)} 吨　货款 ${money(o.total)}</p><small>${o.no}　${bj(o.at)}</small>`,
       'contract/' + o.no,
       'threadcard',
     )
   function contracts() {
     const stages = [
       ['', '全部', () => true],
-      ['sign', '待签署', (o) => !o.seal],
-      ['delivery', '交收中', (o) => o.seal && !o.accept],
+      ['sign', '待签署', (o) => !ready(o)],
+      ['delivery', '交收中', (o) => ready(o) && !o.accept],
       ['done', '已归档', (o) => o.accept],
     ]
     const [key, , matches] = stages.find((s) => s[0] === arg) || stages[0]
@@ -384,6 +386,14 @@ window.Desk = (() => {
     )
   }
   function terms(o) {
+    if(o?.mode==='中长期')return [
+      ['一、合同主体及期限',o.year+' 年度'+o.parties+'。买方 '+o.buyer+'，供方 '+o.seller+(o.agent?'，贸易方 '+o.agent:'')+'。'],
+      ['二、标的与质量',o.coal+'（'+o.kind+'），热值 '+o.q+' kcal/kg，硫分 '+o.s+'%。其他质量指标按协议确认。'],
+      ['三、年度数量与价款','公示量 '+num(o.quota)+' 吨，模拟签订量 '+num(o.quantity)+' 吨，协议单价 '+num(o.price,2)+' 元/吨。'],
+      ['四、运输与交付',o.ship+'，交货地为'+o.place+'。按年度协议分批交付，发运、验收和结算以双方约定为准。'],
+      ['五、签约与履约','按公示名单和公示量办理，核对价格政策和授权关系。签订后按平台要求完成电子签章、签署履约承诺书并上传经济合同。'],
+      ['演示声明','本页为模拟邀约记录，不是官方合同范本。签署与交收均为演示，不产生真实合同、付款或运输委托。']
+    ]
     return [
       [
         '一、买卖双方',
@@ -441,17 +451,17 @@ window.Desk = (() => {
     const o = page === 'template' ? null : state.orders.find((x) => x.no === arg)
     if (page !== 'template' && !o)
       return empty('未找到本次会话的合同', goBtn('返回合同列表', 'contracts', 'softbtn'))
-    const next = o && steps.find(([k]) => !o[k])
+    const next = o && pathFor(o).find(([k]) => !o[k])
     const label = o ? o.status : '空白范本'
-    return `${o ? block('履约进度', `<div class="journey">${steps.map(([key, title]) => `<span class="${o[key] ? 'done' : next?.[0] === key ? 'now' : ''}"><i>${o[key] ? icon('check', 14) : ''}</i>${title}</span>`).join('')}</div>${next ? cta(verified() ? next[2] : '认证后继续', 'step', o.no) : warn('本次模拟交收已完成。')}`, `<em>${label}</em>`) : ''}
-   <article class="paper document"><div class="spread"><small>${o?.no || '蒙煤 · 现货交易'}</small><em>仅供演示</em></div><h2>煤炭买卖合同</h2>
+    return `${o ? block('履约进度', `<div class="journey${o.agent?' three':''}">${pathFor(o).map(([key, title]) => `<span class="${o[key] ? 'done' : next?.[0] === key ? 'now' : ''}"><i>${o[key] ? icon('check', 14) : ''}</i>${title}</span>`).join('')}</div>${next ? cta(verified() ? next[2] : '认证后继续', 'step', o.no) : warn('本次模拟交收已完成。')}`, `<em>${label}</em>`) : ''}
+   <article class="paper document"><div class="spread"><small>${o?.no || '蒙煤 · 现货交易'}</small><em>仅供演示</em></div><h2>${o?.year?'煤炭中长期合同':'煤炭买卖合同'}</h2>
    <p class="caption">${o ? bj(o.at) + '　'+esc(o.mode)+' · ' + esc(o.id) : '现货合同范本 · 双方'}</p>
-   ${o ? pair('货款合计', money(o.total)) + pair('含运费', '否 · 买方自理') : ''}
+   ${o ? pair('货款合计', money(o.total)) + pair('含运费', o.year?'按协议约定':'否 · 买方自理') : ''}
    ${terms(o)
      .map(([a, b]) => `<h4>${a}</h4><p>${esc(b)}</p>`)
      .join('')}
-   <div class="seals">${steps
-     .slice(0, 2)
+   <div class="seals${o?.agent?' three':''}">${pathFor(o)
+     .slice(0, o?.agent?3:2)
      .map(
        ([k, title]) =>
          `<div>${title}<br><strong>${o?.[k] ? '已模拟签署' : '________'}</strong><small>${o?.[k] ? bj(o[k]) : ''}</small></div>`,
@@ -463,12 +473,12 @@ window.Desk = (() => {
   function step(id) {
     if (!verified()) return go('proof/' + id)
     const o = state.orders.find((x) => x.no === id)
-    const [key, title, cta] = steps.find(([k]) => !o[k])
-    const scope = ['seal', 'deliver'].includes(key) ? o.seller : o.buyer
+    const [key, title, cta] = pathFor(o).find(([k]) => !o[k])
+    const scope = key==='agentSeal'?o.agent:['seal', 'deliver'].includes(key) ? o.seller : o.buyer
     modal(
       title,
       `<form id="stageForm" class="fields">${pair('本次身份', scope)}${pair('合同编号', id)}${pair('交收数量', num(o.quantity) + ' 吨')}${pair('煤款合计', money(o.total))}
-   ${agree({ sign: '已阅读本合同，以示例企业经办人身份模拟签署。', seal: '切换至模拟供方，确认合同内容并会签。', deliver: '切换至模拟供方，确认已装车并留存磅单。', accept: '已核对模拟磅单、数量与煤质，确认验收。' }[key])}
+   ${agree({ agentSeal: '切换至模拟贸易方，核对供货授权后会签。', sign: '已阅读本合同，以示例企业经办人身份模拟签署。', seal: '切换至模拟供方，确认合同内容并会签。', deliver: '切换至模拟供方，确认已装车并留存磅单。', accept: '已核对模拟磅单、数量与煤质，确认验收。' }[key])}
    <button class="redbtn block">${cta}</button></form>`,
     )
     by('stageForm').onsubmit = (e) => {
@@ -521,7 +531,8 @@ window.Desk = (() => {
           if (draft) {
             go((draft.invitation?'chat/':'detail/') + draft.id)
             quoteForm(draft.id, true, draft)
-          } else if (arg === 'publish' || arg === 'postings') go(arg)
+          } else if (/^new-[01]-[0-3]$/.test(arg)) go('publish/'+arg)
+          else if (arg === 'publish' || arg === 'postings') go(arg)
           else if (arg) go('contract/' + arg)
           else go('services')
           if (!draft) pop('示例企业认证成功')
